@@ -571,7 +571,7 @@ function deckLive(c,pos,out){
   let t='';
   if(P.kind==='timer'){const src=P.ext?'YouTube':'Spotify';t=P.fade?'現在把 '+src+' 的音量慢慢拉下來':P.ext?'YouTube 在新分頁播放中，約 '+fmt(pos):'Spotify 位置應在 '+fmt(pos);if(!P.fade&&out!=null&&out-pos<(c.fo||0)+5)t='再 '+Math.ceil(out-(c.fo||0)-pos)+' 秒準備淡出'}
   else if(P.kind==='yt')t=c.q?'第 '+(P.qi+1)+'/'+c.q.length+' 首：'+c.q[P.qi][0]+'（YouTube）':P.fade?'淡出中…':!P.started?'載入 YouTube…':'YouTube 播放中 '+fmt(pos);
-  else if(P.kind==='sp')t=!P.started?'載入 Spotify…':c.pl?'歌單播放中，會一直接著播':c.q?'第 '+(P.qi+1)+'/'+c.q.length+' 首：'+c.q[P.qi][0]:'播放中 '+fmt(pos);
+  else if(P.kind==='sp')t=!P.started?(rcOn()?(RC.err||'叫 Spotify App 播放中…'+(RC.devName?'（'+RC.devName+'）':'')):'載入 Spotify…'):c.pl?'歌單播放中，會一直接著播':c.q?'第 '+(P.qi+1)+'/'+c.q.length+' 首：'+c.q[P.qi][0]:'播放中 '+fmt(pos);
   else t=P.fade?'淡出中…':'播放中 '+fmt(pos);
   const a=$('alert');a.textContent=t;a.className='alert'+(P.fade||P.kind==='timer'?' on':'');
   drawWave(c,pos);
@@ -1171,38 +1171,54 @@ $('dBk').onclick=()=>{dOff-=0.5;$('dMsg').textContent='歌詞時間調整 '+(dOf
 (function lyrLoop(){requestAnimationFrame(lyrLoop);try{if(GUEST){if(gLyrs&&!$('gLyr').hidden)lyrPaint(gLyrs,gExpect()+((gState&&gState.sp&&gState.sp.off)||0),$('gL1'),$('gL2'))}
   else if(MODE==='ktv'){if(KC&&(KC.sp||kLyMode())&&kLyrs&&!$('kLyr').hidden)lyrPaint(kLyrs,kPos()+kLyrOff,$('kL1'),$('kL2'))}else djLyrTick()}catch(e){}})();
 /* Spotify 遙控播放：手機瀏覽器的嵌入播放器只能放 30 秒，所以改叫使用者自己的 Spotify App（Premium）放整首 */
-const RC={dev:'',devName:'',want:null,owner:null,t:null,busy:false,quiet:0,err:'',since:0};
+const RC={dev:'',devName:'',want:null,owner:null,t:null,busy:false,quiet:0,err:'',since:0,cmd:0,got:false,hold:0};
 const rcScope=()=>/user-modify-playback-state/.test(ls.get('sp_scope')||'');
 const rcPref=()=>{const v=ls.get('sp_rc');if(v)return v==='1';return /iPhone|iPad|Android|Mobi/i.test(navigator.userAgent)};
 const rcOn=()=>SPA.on&&SPA.ok&&rcScope()&&rcPref();
-async function rcApi(method,path,body){const at=await spToken();if(!at){RC.err='Spotify 登入過期了，請按右上角重新登入';return{st:401}}
+const NODEV='找不到你的 Spotify App：請打開手機的 Spotify App，隨便放一首歌再回來，網頁會自動接著播';
+function rcSay(t){RC.err=t;try{if(RC.owner===RCK&&t)kMsg(t)}catch(x){}}
+async function rcApi(method,path,body){const at=await spToken();if(!at){rcSay('Spotify 登入過期了，請按右上角重新登入');return{st:401}}
   try{const r=await fetch('https://api.spotify.com/v1/me/player'+path,{method,headers:Object.assign({Authorization:'Bearer '+at},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
     let j=null;if(r.status!==204){try{j=await r.json()}catch(x){}}
     if(r.status===401){ls.del('sp_at');ls.del('sp_exp')}
-    if(!r.ok){const re=(j&&j.error&&(j.error.reason||j.error.message))||'';RC.err=r.status===404||/NO_ACTIVE_DEVICE/.test(re)?'找不到你的 Spotify App：請先打開手機（或車機）的 Spotify App，再按一次 ▶':/PREMIUM/i.test(re)?'Spotify 遙控播放要 Premium 帳號':r.status===403?'Spotify 拒絕了（'+re+'），請按右上角重新登入 Spotify':'Spotify 回應錯誤 '+r.status}
-    return{st:r.status,j}}catch(e){RC.err='連不上 Spotify，請確認網路';return{st:0}}}
-async function rcDevice(){const {j}=await rcApi('GET','/devices');const ds=(j&&j.devices||[]).filter(d=>!d.is_restricted);if(!ds.length)return '';
+    const ra=+(r.headers.get('Retry-After')||0);
+    if(!r.ok){const re=(j&&j.error&&(j.error.reason||j.error.message))||'';
+      rcSay(r.status===404||/NO_ACTIVE_DEVICE/.test(re)?NODEV:/PREMIUM/i.test(re)?'Spotify 遙控播放要 Premium 帳號':r.status===429?'Spotify 說請求太多次，等幾秒會自動再試':r.status===401?'Spotify 登入過期了，請按右上角重新登入':r.status===403?'Spotify 不讓遙控（'+re+'），請按右上角重新登入 Spotify':'Spotify 回應錯誤 '+r.status+(re?'（'+re+'）':''))}
+    return{st:r.status,j,ra}}catch(e){rcSay('連不上 Spotify，請確認網路');return{st:0}}}
+async function rcDevice(){const {j}=await rcApi('GET','/devices');const ds=(j&&j.devices||[]).filter(d=>!d.is_restricted);if(!ds.length){rcSay(NODEV);return ''}
   const mobile=/iPhone|iPad|Android|Mobi/i.test(navigator.userAgent);
   const d=ds.find(d=>d.is_active)||(mobile&&ds.find(d=>/smartphone|tablet|automobile/i.test(d.type)))||ds.find(d=>d.id===RC.dev)||ds[0];RC.dev=d.id;RC.devName=d.name;return d.id}
 function rcEmit(st){const c=RC.owner;if(!c)return;c._emit(st)}
-async function rcPlay(c){RC.owner=c;const w=RC.want;if(!w)return;RC.err='';RC.since=performance.now();RC.quiet=performance.now()+700;
-  let dev=RC.dev;let r=await rcApi('PUT','/play'+(dev?'?device_id='+dev:''),w.uri.includes(':track:')?{uris:[w.uri],position_ms:w.pos}:{context_uri:w.uri,position_ms:w.pos});
-  if(r.st===404||r.st===502||(r.st>=400&&!dev)){dev=await rcDevice();if(dev)r=await rcApi('PUT','/play?device_id='+dev,w.uri.includes(':track:')?{uris:[w.uri],position_ms:w.pos}:{context_uri:w.uri,position_ms:w.pos})}
-  if(r.st>=200&&r.st<300){RC.err='';rcLoop()}else{if(!RC.err)RC.err='找不到你的 Spotify App：請先打開手機（或車機）的 Spotify App，再按一次 ▶';try{msg(RC.err)}catch(x){}try{if(c===RCK)kMsg(RC.err)}catch(x){}}}
-async function rcCmd(k,s){RC.quiet=performance.now()+700;const q=RC.dev?'?device_id='+RC.dev:'';
-  if(k==='pause'){if(RC.last){RC.last.isPaused=true;rcEmit(RC.last)}await rcApi('PUT','/pause'+q)}
+const rcBody=w=>w.uri.includes(':track:')?{uris:[w.uri],position_ms:w.pos}:{context_uri:w.uri,position_ms:w.pos};
+async function rcPlay(c,retry){RC.owner=c;const w=RC.want;if(!w)return;const t0=performance.now();RC.cmd=t0;RC.quiet=t0+700;
+  if(!retry){RC.since=t0;RC.got=false;RC.endSent=false;RC.retried=0;RC.tries=0;rcSay('')}
+  const s0=RC.since;let dev=RC.dev,r=await rcApi('PUT','/play'+(dev?'?device_id='+dev:''),rcBody(w));
+  if(r.st===404||r.st===502||(r.st>=400&&r.st!==429&&r.st!==401)){dev=await rcDevice();if(dev)r=await rcApi('PUT','/play?device_id='+dev,rcBody(w))}
+  if(RC.since!==s0)return;
+  if(r.st>=200&&r.st<300){rcSay('');RC.quiet=performance.now()+700;rcLoop();return}
+  if(!RC.err)rcSay(NODEV);
+  if(++RC.tries<20&&r.st!==401&&r.st!==403)setTimeout(()=>{if(RC.since===s0&&!RC.got&&RC.owner===c)rcPlay(c,true)},r.st===429?Math.max(3,r.ra||5)*1000:4000)}
+async function rcCmd(k,s){const t0=performance.now();RC.cmd=t0;RC.quiet=t0+700;const q=RC.dev?'?device_id='+RC.dev:'';
+  if(k==='pause'){RC.since=t0;if(RC.last){RC.last.isPaused=true;rcEmit(RC.last)}await rcApi('PUT','/pause'+q)}
   else if(k==='play'){await rcApi('PUT','/play'+q)}
   else if(k==='seek'){await rcApi('PUT','/seek?position_ms='+Math.round(s*1000)+(RC.dev?'&device_id='+RC.dev:''))}
   rcLoop()}
 async function rcTick(){RC.t=null;if(!RC.owner||RC.busy)return;RC.busy=true;
-  try{if(performance.now()>=RC.quiet){const {st,j}=await rcApi('GET','?additional_types=track');
-      if(st===200&&j&&j.item){const it=j.item,w=RC.want||{};
-        const match=!w.uri||!w.uri.includes(':track:')||it.uri===w.uri||(it.linked_from&&it.linked_from.uri===w.uri)||performance.now()-RC.since>5000;
-        if(match){RC.last={position:j.progress_ms||0,duration:it.duration_ms||0,isPaused:!j.is_playing};rcEmit(RC.last);if(j.device&&j.device.id)RC.dev=j.device.id}}
-      else if(st===204&&performance.now()-RC.since>5000){rcEmit({position:0,duration:0,isPaused:true})}}}
+  try{const now=performance.now();if(now>=RC.quiet&&now>=(RC.hold||0)){const {st,j,ra}=await rcApi('GET','?additional_types=track');
+      if(st===429)RC.hold=performance.now()+Math.max(3,ra||5)*1000;
+      else if(st===200||st===204){const it=j&&j.item,w=RC.want||{},isT=w.uri&&w.uri.includes(':track:');
+        const match=!!it&&(!isT||it.uri===w.uri||(it.linked_from&&it.linked_from.uri===w.uri));
+        if(match){if(!RC.got)rcSay('');RC.got=true;RC.last={position:j.progress_ms||0,duration:it.duration_ms||0,isPaused:!j.is_playing};RC.dur=RC.last.duration;rcEmit(RC.last);if(j.device&&j.device.id){RC.dev=j.device.id;RC.devName=j.device.name||RC.devName}}
+        else if(RC.got){if(!RC.endSent&&isT){RC.endSent=true;RC.last={position:RC.dur||0,duration:RC.dur||0,isPaused:true};rcEmit(RC.last);const s0=RC.since;
+            setTimeout(()=>{if(RC.since===s0)rcApi('PUT','/pause'+(RC.dev?'?device_id='+RC.dev:''))},2500)}}
+        else{const el=performance.now()-RC.since;
+          if(el>4000&&RC.retried<2&&!RC.err){RC.retried++;rcPlay(RC.owner,true)}
+          else if(el>12000&&!RC.err)rcSay('Spotify App 沒有開始放這首：打開手機的 Spotify App，再回來按一次 ▶')}}}}
   finally{RC.busy=false}
-  if(RC.last&&RC.last.isPaused&&performance.now()-RC.quiet>15000)return;
-  RC.t=setTimeout(rcTick,document.visibilityState==='visible'?1000:3000)}
+  const el=performance.now()-(RC.cmd||0);
+  if(RC.last&&RC.last.isPaused&&el>15000&&RC.got)return;
+  RC.t=setTimeout(rcTick,document.visibilityState!=='visible'?3000:el<8000?1000:2000)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&RC.owner&&rcOn()){if(!RC.got&&RC.want&&RC.since&&performance.now()-RC.since<10*60*1000)rcPlay(RC.owner,true);rcLoop()}});
 function rcLoop(){if(!RC.t)RC.t=setTimeout(rcTick,300)}
 function rcCtl(name){const L=[];const c={name,_emit:d=>L.forEach(f=>{try{f({data:d})}catch(x){}}),addListener:(n,f)=>{if(n==='playback_update')L.push(f)},
   loadUri:(uri,_,at)=>{RC.owner=c;RC.want={uri,pos:Math.max(0,Math.round((at||0)*1000))}},
