@@ -94,6 +94,8 @@ input,select{font:16px "Noto Sans TC",sans-serif;color:var(--ink);background:#12
 .mode.embed{background:color-mix(in srgb,var(--mid) 20%,var(--panel));color:var(--ink)}
 .mode.link{background:var(--panel);border:1px solid var(--line);color:var(--mute)}
 .spwrap{margin-top:12px;min-height:80px;background:#12110f;border-radius:12px;overflow:hidden}
+.spwrap.tall iframe{height:352px!important}
+#plList{max-height:320px;overflow:auto}
 .spwrap iframe{display:block;border:0;border-radius:12px}
 .open{display:inline-block;margin-top:10px;color:var(--ink);font-size:14px;text-underline-offset:3px}
 a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
@@ -524,7 +526,7 @@ const qPos={};
 const qOK=x=>!!((x[2]&&spMode==='embed'&&SPC)||ytOK(x[3]));
 const qNextPlayable=(c,i,d)=>{while(i>=0&&i<c.q.length&&!qOK(c.q[i]))i+=d;return i};
 const qCur=c=>P&&P.id===c.id&&(P.kind==='sp'||P.kind==='yt')?P.qi:(qPos[c.id]||0);
-function spLoad(uri,at){SPS={pos:at,ts:performance.now(),paused:true,dur:0};try{SPC.loadUri(uri,false,at);SPC.play()}catch(x){}}
+function spLoad(uri,at){$('spWrap').classList.toggle('tall',/:playlist:|:album:/.test(uri));SPS={pos:at,ts:performance.now(),paused:true,dur:0};try{SPC.loadUri(uri,false,at);SPC.play()}catch(x){}}
 function play(id,qi){
   const c=getCue(id);if(!c)return;
   stopNow(true);sel=id;cursor=null;qi=qi||0;
@@ -586,7 +588,7 @@ function deckLive(c,pos,out){
   let t='';
   if(P.kind==='timer'){const src=P.ext?'YouTube':'Spotify';t=P.fade?'現在把 '+src+' 的音量慢慢拉下來':P.ext?'YouTube 在新分頁播放中，約 '+fmt(pos):'Spotify 位置應在 '+fmt(pos);if(!P.fade&&out!=null&&out-pos<(c.fo||0)+5)t='再 '+Math.ceil(out-(c.fo||0)-pos)+' 秒準備淡出'}
   else if(P.kind==='yt')t=c.q?'第 '+(P.qi+1)+'/'+c.q.length+' 首：'+c.q[P.qi][0]+'（YouTube）':P.fade?'淡出中…':!P.started?'載入 YouTube…':'YouTube 播放中 '+fmt(pos);
-  else if(P.kind==='sp')t=!P.started?(rcOn()?(RC.err||'叫 Spotify App 播放中…'+(RC.devName?'（'+RC.devName+'）':'')):'載入 Spotify…'):c.pl?'歌單播放中，會一直接著播':c.q?'第 '+(P.qi+1)+'/'+c.q.length+' 首：'+c.q[P.qi][0]:'播放中 '+fmt(pos);
+  else if(P.kind==='sp')t=c.pl&&P.started&&rcOn()&&RC.cur?'正在放：'+RC.cur.name+'－'+RC.cur.a:!P.started?(rcOn()?(RC.err||'叫 Spotify App 播放中…'+(RC.devName?'（'+RC.devName+'）':'')):'載入 Spotify…'):c.pl?'歌單播放中，會一直接著播':c.q?'第 '+(P.qi+1)+'/'+c.q.length+' 首：'+c.q[P.qi][0]:'播放中 '+fmt(pos);
   else t=P.fade?'淡出中…':'播放中 '+fmt(pos);
   const a=$('alert');a.textContent=t;a.className='alert'+(P.fade||P.kind==='timer'?' on':'');
   drawWave(c,pos);
@@ -643,7 +645,7 @@ function render(){
     E.innerHTML=QL+'<p class="hint">這首是從選歌庫直接播放的。要排進今天的流程、設定起點終點，按加入流程。</p><div class="row2"><button class="btn sm" id="addTmp">加入流程</button></div>';
     $('addTmp').onclick=()=>{const L=c.q||c.pl,n=mk(c.scene,c.t,c.a,0,L?null:30,c.q?3:0,c.q?8:L?0:3);if(c.q)n.q=c.q;if(c.pl)n.pl=c.pl;if(P&&P.id===c.id)P.id=n.id;tmp=null;insert(n)};
   }else if(c.q||c.pl){
-    E.innerHTML=QL+(c.pl?'<p class="hint">'+esc(c.a+'。按播放會一直接著播，不用設定起點終點。')+'</p>':'')+(c.q?'<div class="after"><span class="pm">放完後：</span><button class="chip" id="aStop" aria-pressed="'+(!c.next)+'">停止</button><button class="chip" id="aNext" aria-pressed="'+(!!c.next)+'">接著放下一首</button></div>':'')+'<div class="row2"><button class="btn sm" id="up">上移</button><button class="btn sm" id="down">下移</button><button class="btn sm" id="del">刪除</button></div>';
+    E.innerHTML=QL+(c.pl?'<p class="hint">'+esc(c.a+'。按播放會一直接著播，不用設定起點終點。')+'</p><div class="full" id="plBox"><div class="qnav"><button class="btn sm" id="plPrev">⏮ 上一首</button><span class="pm" id="plNow"></span><button class="btn sm" id="plNext">下一首 ⏭</button></div><ol class="ql" id="plList"><li><span class="qt pm">載入歌單中…</span></li></ol></div>':'')+(c.q?'<div class="after"><span class="pm">放完後：</span><button class="chip" id="aStop" aria-pressed="'+(!c.next)+'">停止</button><button class="chip" id="aNext" aria-pressed="'+(!!c.next)+'">接著放下一首</button></div>':'')+'<div class="row2"><button class="btn sm" id="up">上移</button><button class="btn sm" id="down">下移</button><button class="btn sm" id="del">刪除</button></div>';
   }else{
   E.innerHTML='<label>起點<input id="fIn" value="'+fmt(c.in||0)+'" inputmode="numeric"></label><label>終點<input id="fOut" value="'+(c.out==null?'結尾':fmt(c.out))+'"></label><label>淡入（秒）<input id="fFi" type="number" min="0" max="20" value="'+(c.fi||0)+'"></label><label>淡出（秒）<input id="fFo" type="number" min="0" max="20" value="'+(c.fo||0)+'"></label>'+
   '<div class="after"><span class="pm">放完後：</span><button class="chip" id="aStop" aria-pressed="'+(!c.next)+'">停止</button><button class="chip" id="aNext" aria-pressed="'+(!!c.next)+'">接著放下一首</button></div>'+'<div class="row2"><span class="btn sm file">'+(urls[c.id]?'換音檔':'載入音檔')+'<input type="file" accept="audio/*" id="fFile"></span>'+(durs[c.id]?'<button class="btn sm" id="setIn">游標設為起點</button><button class="btn sm" id="setOut">游標設為終點</button>':'')+'<button class="btn sm" id="up">上移</button><button class="btn sm" id="down">下移</button><button class="btn sm" id="del">刪除</button></div>'+
@@ -656,12 +658,36 @@ function render(){
   if(so)so.onclick=()=>{const t=cur();if(t!=null){c.out=Math.ceil(t);save();E.dataset.id='';render()}};
   }
   if(c.q)qWire(c);
+  if(c.pl&&$('plBox'))plWire(c);
   if($('aStop')){$('aStop').onclick=()=>{delete c.next;save();E.dataset.id='';render()};$('aNext').onclick=()=>{c.next=true;save();E.dataset.id='';render()}}
   if($('up')){$('up').onclick=()=>move(c,-1);$('down').onclick=()=>move(c,1);
   $('del').onclick=()=>delCue(c)}
   }
   drawWave(c,posOf(c));
 }
+const PLT={};
+async function plTracks(id){if(PLT[id]!==undefined)return PLT[id];const at=await spToken();if(!at)return null;
+  for(const path of ['/tracks?limit=100&fields=items(track(name,uri,artists(name)))','/items?limit=100']){
+    try{const r=await fetch('https://api.spotify.com/v1/playlists/'+id+path,{headers:{Authorization:'Bearer '+at}});if(!r.ok)continue;const j=await r.json();
+      const t=(j.items||[]).map(x=>x&&(x.track||x.item)).filter(x=>x&&x.uri);if(t.length){PLT[id]=t;return t}}catch(e){}}
+  PLT[id]=null;return null}
+function plMaybe(){const c=getCue(sel);if(c&&c.pl&&$('plBox'))plRefresh(c)}
+async function plRefresh(c){const E=$('edit');if(E.dataset.id!==c.id||!$('plList'))return;
+  const rc=rcOn(),on=!!(P&&P.id===c.id&&P.kind==='sp');$('plPrev').hidden=$('plNext').hidden=!rc;
+  let items=null,curUri=on&&RC.cur?RC.cur.uri:'';
+  if(on&&rc){const {st,j}=await rcApi('GET','/queue');if(st===200&&j){const cp=j.currently_playing;const q=[...(cp?[cp]:[]),...(j.queue||[])].filter(x=>x&&x.uri);if(q.length>1){items=q;curUri=cp?cp.uri:curUri}}}
+  if(!items)items=await plTracks(c.pl);
+  if(E.dataset.id!==c.id||!$('plList'))return;const L=$('plList');
+  $('plNow').textContent=on&&RC.cur?'正在放：'+RC.cur.name:items?items.length+' 首':'';
+  if(!items){L.innerHTML='<li><span class="qt pm">'+(!SPA.ok?'登入 Spotify 後，這裡會列出歌單裡的歌':!rc?'用下方 Spotify 播放器裡的清單選歌、換下一首':'這是 Spotify 官方歌單，看不到全部的歌。按播放後，這裡會顯示正在放和接下來的歌')+'</span></li>';return}
+  L.innerHTML=items.map(t=>'<li'+(t.uri===curUri?' class="cur"':'')+'>'+(rc?'<button class="qb" data-pu="'+esc(t.uri)+'" aria-label="播放這首">▶</button>':'')+'<span class="qt">'+esc(t.name)+' <small>'+esc((t.artists||[]).map(a=>a.name).join(', '))+'</small></span></li>').join('')
+    +(on&&rc&&items.length<=21?'<li><span class="qt pm">上面是接下來要放的歌</span></li>':'');
+  L.querySelectorAll('[data-pu]').forEach(b=>b.onclick=()=>plPlayAt(c,b.dataset.pu));
+  const li=L.querySelector('.cur');if(li)L.scrollTop=li.offsetTop-L.offsetTop-40}
+function plPlayAt(c,uri){rcNextOff=uri;if(P&&P.id===c.id&&P.kind==='sp'){P.t0=performance.now();P.started=false;spLoad('spotify:playlist:'+c.pl,0)}else{$('edit').dataset.id='';play(c.id)}setTimeout(()=>plRefresh(c),1800)}
+async function plSkip(c,d){if(!(P&&P.id===c.id&&P.kind==='sp')){$('edit').dataset.id='';play(c.id);return}
+  RC.quiet=performance.now()+700;RC.cmd=performance.now();await rcApi('POST',(d>0?'/next':'/previous')+(RC.dev?'?device_id='+RC.dev:''));rcLoop();setTimeout(()=>plRefresh(c),1200)}
+function plWire(c){$('plPrev').onclick=()=>plSkip(c,-1);$('plNext').onclick=()=>plSkip(c,1);plRefresh(c)}
 function qList(c){const cur=qCur(c),emb=spMode==='embed';
   return '<div class="full"><div class="qnav"><button class="btn sm" id="qPrev">⏮ 上一首</button><span class="pm">第 '+(cur+1)+' / '+c.q.length+' 首</span><button class="btn sm" id="qNext">下一首 ⏭</button></div><ol class="ql">'+c.q.map((x,i)=>{const href=x[2]?spUrl(x[2]):x[3];
     const b=(emb&&x[2])||ytOK(x[3])?'<button class="qb" data-qi="'+i+'" aria-label="播放">▶</button>':'<a class="qb" href="'+esc(href)+'" target="_blank" rel="noopener" data-qo="'+i+'" aria-label="開啟">▶</a>';
@@ -1229,7 +1255,8 @@ async function rcDevice(){const {j}=await rcApi('GET','/devices');const ds=(j&&j
   const mobile=/iPhone|iPad|Android|Mobi/i.test(navigator.userAgent);
   const d=ds.find(d=>d.is_active)||(mobile&&ds.find(d=>/smartphone|tablet|automobile/i.test(d.type)))||ds.find(d=>d.id===RC.dev)||ds[0];RC.dev=d.id;RC.devName=d.name;return d.id}
 function rcEmit(st){const c=RC.owner;if(!c)return;c._emit(st)}
-const rcBody=w=>w.uri.includes(':track:')?{uris:[w.uri],position_ms:w.pos}:{context_uri:w.uri,position_ms:w.pos};
+const rcBody=w=>w.uri.includes(':track:')?{uris:[w.uri],position_ms:w.pos}:Object.assign({context_uri:w.uri,position_ms:w.pos},w.off?{offset:{uri:w.off}}:{});
+let rcNextOff=null;
 async function rcPlay(c,retry){clearTimeout(RC.pp);RC.pp=0;RC.owner=c;const w=RC.want;if(!w)return;const t0=performance.now();RC.cmd=t0;RC.quiet=t0+700;
   if(!retry){RC.since=t0;RC.got=false;RC.endSent=false;RC.retried=0;RC.tries=0;RC.seeked=false;RC.before=RC.prevUri||'';rcSay('')}
   const s0=RC.since;let dev=RC.dev,r=await rcApi('PUT','/play'+(dev?'?device_id='+dev:''),rcBody(w));
@@ -1254,7 +1281,7 @@ async function rcTick(){RC.t=null;if(!RC.owner||RC.busy)return;RC.busy=true;
           if(!ready&&j.is_playing&&el0>2500&&!RC.seeked){RC.seeked=true;RC.quiet=performance.now()+700;rcApi('PUT','/seek?position_ms='+w.pos+(RC.dev?'&device_id='+RC.dev:''))}
           if(!ready&&j.is_playing&&el0>9000)ready=true}
         if(match&&!ready){}
-        else if(match){if(!RC.got)rcSay('');RC.got=true;RC.gotUri=it.uri;RC.last={position:j.progress_ms||0,duration:it.duration_ms||0,isPaused:!j.is_playing};RC.dur=RC.last.duration;rcEmit(RC.last);if(j.device&&j.device.id){RC.dev=j.device.id;RC.devName=j.device.name||RC.devName}}
+        else if(match){if(!RC.got)rcSay('');RC.got=true;RC.gotUri=it.uri;const chg=!RC.cur||RC.cur.uri!==it.uri;RC.cur={uri:it.uri,name:it.name||'',a:(it.artists||[]).map(x=>x.name).join(', ')};if(chg)setTimeout(plMaybe,300);RC.last={position:j.progress_ms||0,duration:it.duration_ms||0,isPaused:!j.is_playing};RC.dur=RC.last.duration;rcEmit(RC.last);if(j.device&&j.device.id){RC.dev=j.device.id;RC.devName=j.device.name||RC.devName}}
         else if(RC.got){if(!RC.endSent&&isT){RC.endSent=true;RC.last={position:RC.dur||0,duration:RC.dur||0,isPaused:true};rcEmit(RC.last);const s0=RC.since;
             setTimeout(()=>{if(RC.since===s0)rcApi('PUT','/pause'+(RC.dev?'?device_id='+RC.dev:''))},2500)}}
         else{const el=performance.now()-RC.since;
@@ -1267,7 +1294,7 @@ async function rcTick(){RC.t=null;if(!RC.owner||RC.busy)return;RC.busy=true;
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&RC.owner&&rcOn()){if(!RC.got&&RC.want&&RC.since&&performance.now()-RC.since<10*60*1000)rcPlay(RC.owner,true);rcLoop()}});
 function rcLoop(){if(!RC.t)RC.t=setTimeout(rcTick,300)}
 function rcCtl(name){const L=[];const c={name,_emit:d=>L.forEach(f=>{try{f({data:d})}catch(x){}}),addListener:(n,f)=>{if(n==='playback_update')L.push(f)},
-  loadUri:(uri,_,at)=>{RC.owner=c;RC.want={uri,pos:Math.max(0,Math.round((at||0)*1000))}},
+  loadUri:(uri,_,at)=>{RC.owner=c;RC.want={uri,pos:Math.max(0,Math.round((at||0)*1000)),off:rcNextOff||undefined};rcNextOff=null},
   play:()=>rcPlay(c),pause:()=>{if(RC.owner===c)rcCmd('pause')},resume:()=>rcCmd('play'),
   togglePlay:()=>rcCmd(RC.last&&!RC.last.isPaused?'pause':'play'),seek:s=>rcCmd('seek',s)};return c}
 const RCD=rcCtl('dj'),RCK=rcCtl('ktv');
