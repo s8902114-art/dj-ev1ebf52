@@ -1177,7 +1177,9 @@ const rcPref=()=>{const v=ls.get('sp_rc');if(v)return v==='1';return /iPhone|iPa
 const rcOn=()=>SPA.on&&SPA.ok&&rcScope()&&rcPref();
 const NODEV='找不到你的 Spotify App：請打開手機的 Spotify App，隨便放一首歌再回來，網頁會自動接著播';
 function rcSay(t){RC.err=t;try{if(RC.owner===RCK&&t)kMsg(t)}catch(x){}}
-async function rcApi(method,path,body){const at=await spToken();if(!at){rcSay('Spotify 登入過期了，請按右上角重新登入');return{st:401}}
+let rcQ=Promise.resolve();
+function rcApi(method,path,body){if(method==='GET')return rcApi0(method,path,body);const p=rcQ.then(()=>rcApi0(method,path,body));rcQ=p.catch(()=>{});return p}
+async function rcApi0(method,path,body){const at=await spToken();if(!at){rcSay('Spotify 登入過期了，請按右上角重新登入');return{st:401}}
   try{const r=await fetch('https://api.spotify.com/v1/me/player'+path,{method,headers:Object.assign({Authorization:'Bearer '+at},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
     let j=null;if(r.status!==204){try{j=await r.json()}catch(x){}}
     if(r.status===401){ls.del('sp_at');ls.del('sp_exp')}
@@ -1190,8 +1192,8 @@ async function rcDevice(){const {j}=await rcApi('GET','/devices');const ds=(j&&j
   const d=ds.find(d=>d.is_active)||(mobile&&ds.find(d=>/smartphone|tablet|automobile/i.test(d.type)))||ds.find(d=>d.id===RC.dev)||ds[0];RC.dev=d.id;RC.devName=d.name;return d.id}
 function rcEmit(st){const c=RC.owner;if(!c)return;c._emit(st)}
 const rcBody=w=>w.uri.includes(':track:')?{uris:[w.uri],position_ms:w.pos}:{context_uri:w.uri,position_ms:w.pos};
-async function rcPlay(c,retry){RC.owner=c;const w=RC.want;if(!w)return;const t0=performance.now();RC.cmd=t0;RC.quiet=t0+700;
-  if(!retry){RC.since=t0;RC.got=false;RC.endSent=false;RC.retried=0;RC.tries=0;rcSay('')}
+async function rcPlay(c,retry){clearTimeout(RC.pp);RC.pp=0;RC.owner=c;const w=RC.want;if(!w)return;const t0=performance.now();RC.cmd=t0;RC.quiet=t0+700;
+  if(!retry){RC.since=t0;RC.got=false;RC.endSent=false;RC.retried=0;RC.tries=0;RC.seeked=false;RC.before=RC.prevUri||'';rcSay('')}
   const s0=RC.since;let dev=RC.dev,r=await rcApi('PUT','/play'+(dev?'?device_id='+dev:''),rcBody(w));
   if(r.st===404||r.st===502||(r.st>=400&&r.st!==429&&r.st!==401)){dev=await rcDevice();if(dev)r=await rcApi('PUT','/play?device_id='+dev,rcBody(w))}
   if(RC.since!==s0)return;
@@ -1199,16 +1201,22 @@ async function rcPlay(c,retry){RC.owner=c;const w=RC.want;if(!w)return;const t0=
   if(!RC.err)rcSay(NODEV);
   if(++RC.tries<20&&r.st!==401&&r.st!==403)setTimeout(()=>{if(RC.since===s0&&!RC.got&&RC.owner===c)rcPlay(c,true)},r.st===429?Math.max(3,r.ra||5)*1000:4000)}
 async function rcCmd(k,s){const t0=performance.now();RC.cmd=t0;RC.quiet=t0+700;const q=RC.dev?'?device_id='+RC.dev:'';
-  if(k==='pause'){RC.since=t0;if(RC.last){RC.last.isPaused=true;rcEmit(RC.last)}await rcApi('PUT','/pause'+q)}
+  if(k==='pause'){RC.since=t0;if(RC.last){RC.last.isPaused=true;rcEmit(RC.last)}clearTimeout(RC.pp);RC.pp=setTimeout(()=>{RC.pp=0;if(RC.since===t0)rcApi('PUT','/pause'+q)},250);return}
   else if(k==='play'){await rcApi('PUT','/play'+q)}
   else if(k==='seek'){await rcApi('PUT','/seek?position_ms='+Math.round(s*1000)+(RC.dev?'&device_id='+RC.dev:''))}
   rcLoop()}
 async function rcTick(){RC.t=null;if(!RC.owner||RC.busy)return;RC.busy=true;
-  try{const now=performance.now();if(now>=RC.quiet&&now>=(RC.hold||0)){const {st,j,ra}=await rcApi('GET','?additional_types=track');
+  try{const now=performance.now();if(now>=RC.quiet&&now>=(RC.hold||0)){const {st,j,ra}=await rcApi('GET','?additional_types=track&market=from_token');
       if(st===429)RC.hold=performance.now()+Math.max(3,ra||5)*1000;
       else if(st===200||st===204){const it=j&&j.item,w=RC.want||{},isT=w.uri&&w.uri.includes(':track:');
-        const match=!!it&&(!isT||it.uri===w.uri||(it.linked_from&&it.linked_from.uri===w.uri));
-        if(match){if(!RC.got)rcSay('');RC.got=true;RC.last={position:j.progress_ms||0,duration:it.duration_ms||0,isPaused:!j.is_playing};RC.dur=RC.last.duration;rcEmit(RC.last);if(j.device&&j.device.id){RC.dev=j.device.id;RC.devName=j.device.name||RC.devName}}
+        if(it)RC.prevUri=it.uri;const el0=performance.now()-RC.since;
+        const match=!!it&&(!isT||it.uri===w.uri||(it.linked_from&&it.linked_from.uri===w.uri)||(RC.got&&it.uri===RC.gotUri)||(!RC.got&&el0<15000&&it.uri!==RC.before));
+        let ready=true;
+        if(match&&!RC.got){const pr=j.progress_ms||0;ready=j.is_playing&&pr>=w.pos-2500&&pr<=w.pos+el0+3000;
+          if(!ready&&j.is_playing&&el0>2500&&!RC.seeked){RC.seeked=true;RC.quiet=performance.now()+700;rcApi('PUT','/seek?position_ms='+w.pos+(RC.dev?'&device_id='+RC.dev:''))}
+          if(!ready&&j.is_playing&&el0>9000)ready=true}
+        if(match&&!ready){}
+        else if(match){if(!RC.got)rcSay('');RC.got=true;RC.gotUri=it.uri;RC.last={position:j.progress_ms||0,duration:it.duration_ms||0,isPaused:!j.is_playing};RC.dur=RC.last.duration;rcEmit(RC.last);if(j.device&&j.device.id){RC.dev=j.device.id;RC.devName=j.device.name||RC.devName}}
         else if(RC.got){if(!RC.endSent&&isT){RC.endSent=true;RC.last={position:RC.dur||0,duration:RC.dur||0,isPaused:true};rcEmit(RC.last);const s0=RC.since;
             setTimeout(()=>{if(RC.since===s0)rcApi('PUT','/pause'+(RC.dev?'?device_id='+RC.dev:''))},2500)}}
         else{const el=performance.now()-RC.since;
