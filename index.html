@@ -272,6 +272,8 @@ h1 .tt,h1{background:linear-gradient(92deg,#f2f8ff 10%,#2de2e6 55%,#ff5ad9 95%);
 input,select{background:#050a14;border-color:#23365c}
 input:focus,select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(45,226,230,.2)}
 .kstage{box-shadow:0 0 0 1px rgba(45,226,230,.25),0 0 40px -14px rgba(45,226,230,.55)}
+.after .chip{border:1.5px solid #2b4170;background:#0c1527;color:var(--ink);padding:6px 14px;border-radius:999px;font-weight:700}
+.after .chip[aria-pressed=true]{background:var(--photo);border-color:var(--photo);color:#050a14;box-shadow:0 0 16px -4px var(--photo)}
 </style>
 
 <div class="band"><div class="wrap">
@@ -608,6 +610,7 @@ function loop(){
   deckLive(c,pos,out);requestAnimationFrame(loop);
 }
 function cueDone(c,t){const manual=P&&P.manualStop;stopNow();const i=cues.indexOf(c),n=i>=0?cues[i+1]:null;
+  if(c.loop&&!manual&&!c.pl){$('edit').dataset.id='';if(c.q){const f=qNextPlayable(c,0,1);if(f<c.q.length){play(c.id,f);msg('整份重複：從第 1 首再放一次');return}}else{play(c.id);msg('🔁 單曲循環：再放一次「'+c.t+'」');return}}
   if(c.next&&n&&!manual){sel=n.id;cursor=null;$('edit').dataset.id='';play(n.id);msg('接著放「'+n.t+'」');return}msg(t+(c.next&&!n?'（流程最後一首）':''))}
 let msgT;const msg=t=>{const a=$('alert');a.textContent=t;a.className='alert'+(t?' on':'');clearTimeout(msgT);if(t)msgT=setTimeout(()=>{if(!P){a.textContent='';a.className='alert'}},6000)};
 function deckLive(c,pos,out){
@@ -656,7 +659,7 @@ function render(){
   const L=$('list');let html='',last='';
   if(!cues.length)html='<p class="pm">流程是空的。到下方選歌庫按「加入流程」，或恢復範例流程。</p>';
   cues.forEach((c,i)=>{const s=sc(c.scene);if(c.scene!==last){html+='<div class="scene" style="--c:'+s.c+'">'+s.n+'</div>';last=c.scene}
-    html+='<div class="pad'+(c.id===sel?' sel':'')+(P&&P.id===c.id?' play':'')+'" role="button" tabindex="0" style="--c:'+s.c+'" data-id="'+c.id+'"><span class="grip" aria-label="拖動排序" title="按住拖動排序">≡</span><span class="num">'+(i<9?i+1:'·')+'</span><span><div class="pt">'+esc(c.t)+'</div><div class="pm">'+esc(c.a)+' · '+kindOf(c)+'</div>'+(c.next&&!c.pl?'<span class="pnext">放完接下一首 ↓</span>':'')+'</span><span class="ptime">'+(c.q||c.pl?'連續播放':fmt(c.in||0)+'–'+fmt(cueOut(c))+'<br>淡出 '+(c.fo||0)+' 秒')+'</span><button class="pdel" aria-label="刪除" title="刪除">✕</button></div>'});
+    html+='<div class="pad'+(c.id===sel?' sel':'')+(P&&P.id===c.id?' play':'')+'" role="button" tabindex="0" style="--c:'+s.c+'" data-id="'+c.id+'"><span class="grip" aria-label="拖動排序" title="按住拖動排序">≡</span><span class="num">'+(i<9?i+1:'·')+'</span><span><div class="pt">'+esc(c.t)+'</div><div class="pm">'+esc(c.a)+' · '+kindOf(c)+'</div>'+(c.next&&!c.pl?'<span class="pnext">放完接下一首 ↓</span>':c.loop&&!c.pl?'<span class="pnext">🔁 '+(c.q?'整份重複':'單曲循環')+'</span>':'')+'</span><span class="ptime">'+(c.q||c.pl?'連續播放':fmt(c.in||0)+'–'+fmt(cueOut(c))+'<br>淡出 '+(c.fo||0)+' 秒')+'</span><button class="pdel" aria-label="刪除" title="刪除">✕</button></div>'});
   L.innerHTML=html;
   const c=getCue(sel);
   $('npLabel').textContent=P?'正在播放':'已選';
@@ -673,10 +676,10 @@ function render(){
     E.innerHTML=QL+'<p class="hint">這首是從選歌庫直接播放的。要排進今天的流程、設定起點終點，按加入流程。</p><div class="row2"><button class="btn sm" id="addTmp">加入流程</button></div>';
     $('addTmp').onclick=()=>{const L=c.q||c.pl,n=mk(c.scene,c.t,c.a,0,L?null:30,c.q?3:0,c.q?8:L?0:3);if(c.q)n.q=c.q;if(c.pl)n.pl=c.pl;if(P&&P.id===c.id)P.id=n.id;tmp=null;insert(n)};
   }else if(c.q||c.pl){
-    E.innerHTML=QL+(c.pl?'<p class="hint">'+esc(c.a+'。按播放會一直接著播，不用設定起點終點。')+'</p><div class="full" id="plBox"><div class="qnav"><button class="btn sm" id="plPrev">⏮ 上一首</button><span class="pm" id="plNow"></span><button class="btn sm" id="plNext">下一首 ⏭</button></div><ol class="ql" id="plList"><li><span class="qt pm">載入歌單中…</span></li></ol></div>':'')+(c.q?'<div class="after"><span class="pm">放完後：</span><button class="chip" id="aStop" aria-pressed="'+(!c.next)+'">停止</button><button class="chip" id="aNext" aria-pressed="'+(!!c.next)+'">接著放下一首</button></div>':'')+'<div class="row2"><button class="btn sm" id="up">上移</button><button class="btn sm" id="down">下移</button><button class="btn sm" id="del">刪除</button></div>';
+    E.innerHTML=QL+(c.pl?'<p class="hint">'+esc(c.a+'。按播放會一直接著播，不用設定起點終點。')+'</p><div class="full" id="plBox"><div class="qnav"><button class="btn sm" id="plPrev">⏮ 上一首</button><span class="pm" id="plNow"></span><button class="btn sm" id="plNext">下一首 ⏭</button></div><ol class="ql" id="plList"><li><span class="qt pm">載入歌單中…</span></li></ol></div>':'')+(c.q?'<div class="after"><span class="pm">放完後：</span><button class="chip" id="aStop" aria-pressed="'+(!c.next&&!c.loop)+'">停止</button><button class="chip" id="aNext" aria-pressed="'+(!!c.next)+'">接著放下一首</button><button class="chip" id="aLoop" aria-pressed="'+(!!c.loop)+'">'+(c.q?'整份重複':'單曲循環')+'</button></div>':'')+'<div class="row2"><button class="btn sm" id="up">上移</button><button class="btn sm" id="down">下移</button><button class="btn sm" id="del">刪除</button></div>';
   }else{
   E.innerHTML='<label>起點<input id="fIn" value="'+fmt(c.in||0)+'" inputmode="numeric"></label><label>終點<input id="fOut" value="'+(c.out==null?'結尾':fmt(c.out))+'"></label><label>淡入（秒）<input id="fFi" type="number" min="0" max="20" value="'+(c.fi||0)+'"></label><label>淡出（秒）<input id="fFo" type="number" min="0" max="20" value="'+(c.fo||0)+'"></label>'+
-  '<div class="after"><span class="pm">放完後：</span><button class="chip" id="aStop" aria-pressed="'+(!c.next)+'">停止</button><button class="chip" id="aNext" aria-pressed="'+(!!c.next)+'">接著放下一首</button></div>'+'<div class="row2"><span class="btn sm file">'+(urls[c.id]?'換音檔':'載入音檔')+'<input type="file" accept="audio/*" id="fFile"></span>'+(durs[c.id]?'<button class="btn sm" id="setIn">游標設為起點</button><button class="btn sm" id="setOut">游標設為終點</button>':'')+'<button class="btn sm" id="up">上移</button><button class="btn sm" id="down">下移</button><button class="btn sm" id="del">刪除</button></div>'+
+  '<div class="after"><span class="pm">放完後：</span><button class="chip" id="aStop" aria-pressed="'+(!c.next&&!c.loop)+'">停止</button><button class="chip" id="aNext" aria-pressed="'+(!!c.next)+'">接著放下一首</button><button class="chip" id="aLoop" aria-pressed="'+(!!c.loop)+'">'+(c.q?'整份重複':'單曲循環')+'</button></div>'+'<div class="row2"><span class="btn sm file">'+(urls[c.id]?'換音檔':'載入音檔')+'<input type="file" accept="audio/*" id="fFile"></span>'+(durs[c.id]?'<button class="btn sm" id="setIn">游標設為起點</button><button class="btn sm" id="setOut">游標設為終點</button>':'')+'<button class="btn sm" id="up">上移</button><button class="btn sm" id="down">下移</button><button class="btn sm" id="del">刪除</button></div>'+
   '<p class="hint">'+(durs[c.id]?'點波形任一處試聽並放游標，再按「游標設為起點／終點」。':'時間格式 1:05，終點填「結尾」代表整首。')+(c.fname?' 音檔：'+esc(c.fname):'')+'</p>';
   const upd=()=>{const i=parse($('fIn').value),o=parse($('fOut').value);if(i!==undefined)c.in=i??0;if(o!==undefined)c.out=o;c.fi=+$('fFi').value||0;c.fo=+$('fFo').value||0;save();E.dataset.lock='1';render();delete E.dataset.lock};
   ['fIn','fOut','fFi','fFo'].forEach(k=>$(k).addEventListener('change',upd));
@@ -687,7 +690,7 @@ function render(){
   }
   if(c.q)qWire(c);
   if(c.pl&&$('plBox'))plWire(c);
-  if($('aStop')){$('aStop').onclick=()=>{delete c.next;save();E.dataset.id='';render()};$('aNext').onclick=()=>{c.next=true;save();E.dataset.id='';render()}}
+  if($('aStop')){const setA=k=>{delete c.next;delete c.loop;if(k)c[k]=true;save();E.dataset.id='';render()};$('aStop').onclick=()=>setA('');$('aNext').onclick=()=>setA('next');$('aLoop').onclick=()=>setA('loop')}
   if($('up')){$('up').onclick=()=>move(c,-1);$('down').onclick=()=>move(c,1);
   $('del').onclick=()=>delCue(c)}
   }
@@ -758,8 +761,8 @@ document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textar
 let pend=null;
 const ask=(btn,label,fn)=>{const cf=$('confirm');if(pend===btn){pend=null;cf.hidden=true;fn();return}pend=btn;cf.hidden=false;cf.textContent='再按一次「'+label+'」確認';setTimeout(()=>{if(pend===btn){pend=null;cf.hidden=true}},4000)};
 const seed=()=>{const a=EX.map(e=>mk(...e));a.forEach(c=>{if(c.q===undefined&&c.scene==='warm'&&c.t.startsWith('暖場歌單'))c.q=qOf(WARM.zh);if(c.scene==='talk'&&!c.pl){const r=TALK.find(x=>x[0]===c.t);if(r)c.pl=r[2]}});return a};
-$('allNext').onclick=()=>{cues.forEach(c=>{if(!c.pl)c.next=true});save();$('edit').dataset.id='';render();msg('整份流程：每首放完會接著放下一首')};
-$('allStop').onclick=()=>{cues.forEach(c=>delete c.next);save();$('edit').dataset.id='';render();msg('整份流程：每首放完就停')};
+$('allNext').onclick=()=>{cues.forEach(c=>{if(!c.pl){c.next=true;delete c.loop}});save();$('edit').dataset.id='';render();msg('整份流程：每首放完會接著放下一首')};
+$('allStop').onclick=()=>{cues.forEach(c=>{delete c.next;delete c.loop});save();$('edit').dataset.id='';render();msg('整份流程：每首放完就停')};
 $('resetBtn').onclick=()=>ask('r','恢復範例流程',()=>{stopNow();cues.forEach(c=>delFile(c.id));cues=seed();sel=cues[0].id;save();$('edit').dataset.id='';render()});
 $('clearBtn').onclick=()=>ask('c','清空流程',()=>{stopNow();cues.forEach(c=>delFile(c.id));cues=[];sel=null;save();render()});
 {const all={};[WARM,...THEMES.map(t=>t.warm)].forEach(o=>Object.values(o).forEach(w=>all['暖場歌單・'+w.n]=w));cues.forEach(c=>{if(c.q&&all[c.t]){c.q=qOf(all[c.t]);c.a=all[c.t].s.length+' 首・約 '+Math.round(all[c.t].s.reduce((a,r)=>a+durOf(r),0)/60)+' 分'}})}
