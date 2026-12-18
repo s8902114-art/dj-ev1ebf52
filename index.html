@@ -780,7 +780,7 @@ const yt=(t,a)=>'<a href="https://www.youtube.com/results?search_query='+q2(t,a)
 let qs='',hits=[];
 /* Spotify search across all of Spotify: PKCE login, works only on the hosted https site */
 const SP_CLIENT='3845d9365e2d46329cac796d814cd080',SP_SCOPE='user-read-playback-state user-modify-playback-state';
-const SPA={on:!!SP_CLIENT&&location.protocol==='https:'&&!/claude\.ai$/.test(location.hostname),redirect:location.origin+location.pathname};
+const SPA={on:!!SP_CLIENT&&location.protocol==='https:'&&!/(claude\.ai|claudeusercontent\.com|claude\.site)$/.test(location.hostname),redirect:location.origin+location.pathname};
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function spLogin(){const v=b64u(crypto.getRandomValues(new Uint8Array(48)));ls.set('sp_pkce',v);
@@ -1409,11 +1409,12 @@ if(SYNC_ON){
   else syConnect();
 }else $('syncBtn').hidden=true;
 /* Spotify 登入狀態，放在右上角 */
-function acctRender(){const b=$('spAcct');if(!SPA.on||!SYNC_ON){b.hidden=true;return}b.hidden=false;
+function acctRender(){const b=$('spAcct');if(!SYNC_ON){b.hidden=true;return}b.hidden=false;
+  if(!SPA.on){b.innerHTML='到選歌台網站登入 Spotify';b.classList.add('pl');b.style.setProperty('--c','#1ed760');return}
   if(SPA.ok&&rcScope()){b.innerHTML='Spotify 已登入 ✓';b.classList.add('ok');b.style.removeProperty('--c');b.classList.remove('pl')}
   else if(SPA.ok){b.innerHTML='重新登入 Spotify（才能放整首）';b.classList.remove('ok');b.classList.add('pl');b.style.setProperty('--c','#1ed760')}
   else{b.innerHTML='登入 Spotify';b.classList.remove('ok');b.classList.add('pl');b.style.setProperty('--c','#1ed760')}}
-$('spAcct').onclick=()=>{if(SPA.ok&&!rcScope()){spLogin();return}if(SPA.ok){if(confirm('Spotify 已經登入了。要重新登入嗎？'))spLogin()}else spLogin()};
+$('spAcct').onclick=()=>{if(!SPA.on){window.open(SITE,'_blank','noopener');return}if(SPA.ok&&!rcScope()){spLogin();return}if(SPA.ok){if(confirm('Spotify 已經登入了。要重新登入嗎？'))spLogin()}else spLogin()};
 $('spWhere').onclick=()=>{ls.set('sp_rc',rcPref()?'0':'1');try{stopNow()}catch(x){}rcApply();
   try{msg(rcPref()?'改用 Spotify App 播放：按 ▶ 會叫你的 Spotify App 放整首':'改用網頁裡的播放器（手機上只會放 30 秒）')}catch(x){}};
 let rcWas=null;function acctTick(){acctRender();const o=rcOn();if(o!==rcWas){rcWas=o;rcApply()}else rcBtn()}
