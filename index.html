@@ -186,7 +186,11 @@ body.ktv .booth,body.ktv .lib,body.ktv .keys,body.ktv #mode{display:none}
 @media(max-width:900px){.ktvwrap{grid-template-columns:minmax(0,1fr)}.topr{align-items:flex-start}}
 .kqr{position:absolute;right:10px;top:10px;background:#fff;color:#050a14;border-radius:10px;padding:6px 6px 4px;text-align:center;font-size:12px;font-weight:700;line-height:1.3;z-index:2}
 .kqr img,.kqr canvas{display:block;width:96px;height:96px}
-.kover{position:fixed;inset:0;background:rgba(0,0,0,.72);display:grid;place-items:center;z-index:50;padding:16px}
+.kover{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:flex-start;justify-content:center;z-index:50;padding:16px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.kover[hidden]{display:none}
+.kbox{margin:auto 0;position:relative}
+.kx{position:sticky;top:0;float:right;margin:-10px -10px 0 0;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;line-height:1;z-index:2;cursor:pointer}
+@media (max-width:500px){.kbox .kqrbig img,.kbox .kqrbig canvas{width:170px;height:170px}.kbox{padding:18px 14px}}
 .kbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;max-width:420px;width:100%;text-align:center}
 .kbox h2{margin:0 0 6px;font-size:26px}
 .kqrbig{background:#fff;border-radius:12px;padding:14px;display:inline-block;margin:12px 0}
@@ -343,7 +347,7 @@ input:focus,select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3
 
 <div class="kover" id="kPairOver" hidden><div class="kbox"><h2>用手機設定金鑰</h2><p class="pm">用手機相機掃這個 QR Code。手機會把金鑰加密後傳給這台，這台不用打任何字。手機要先點過一鍵設定連結。</p><div id="kPairQr" class="kqrbig"></div><p class="alert on" id="kPairMsg">等手機傳過來…</p><div class="row2"><button class="btn sm pl" style="--c:var(--photo)" id="kPairClose">關閉</button></div></div></div>
 
-<div class="kover" id="syncOver" hidden><div class="kbox">
+<div class="kover" id="syncOver" hidden><div class="kbox"><button class="kx" id="syX" aria-label="關閉">✕</button>
   <h2>所有裝置共用歌單</h2>
   <div id="syOffBox">
     <p class="pm">在任何一台改 DJ 流程，其他裝置打開網頁就會跟著更新，YouTube 金鑰也會一起帶過去。</p>
@@ -1447,6 +1451,7 @@ if(SYNC_ON){
     try{const old=localStorage.getItem('djcues5');if(old)ls.set('djcues5_bak',old)}catch(e){}
     cues=list;let mx=0;cues.forEach(c=>{const n=+String(c.id).replace(/\D/g,'');if(n>mx)mx=n});if(mx>=uid)uid=mx+1;
     if(!cues.some(c=>c.id===sel))sel=cues[0]?.id||null;save();render();sySay('已換成收到的 '+cues.length+' 首歌單')};
+  $('syX').onclick=()=>$('syClose').click();
   $('syPush').onclick=async()=>{if(!confirm('用這台的歌單（'+cues.length+' 首）蓋過其他裝置的歌單？'))return;ls.set('sync_j',JSON.stringify(cues));ls.set('sync_t',String(Date.now()));syLastPub=0;clearTimeout(syTimer);sySay('上傳中…');await syPublish();if(syWhen&&Date.now()-syWhen<5000)sySay('已把這台的 '+cues.length+' 首傳上去了，其他裝置打開網頁幾秒內就會更新')};
   $('syNow').onclick=async()=>{sySay('同步中…');syReady=false;await syPoll();if(!syBest&&cues.length){ls.set('sync_j',JSON.stringify(cues));ls.set('sync_t',String(Date.now()));syLastPub=0;sySchedule(0)}else if(syBest&&syBest.t===syT())sySchedule(0)};
   $('syLeave').onclick=()=>{if(!confirm('這台退出同步？這台的歌單會留著，只是不再跟其他裝置更新。'))return;ls.del('sync');ls.del('sync_t');if(syES){syES.close();syES=null}syKey=null;syBest=null;syWhen=0;syBtn();syOpen()};
