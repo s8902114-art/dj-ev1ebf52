@@ -71,6 +71,9 @@ input,select{font:16px "Noto Sans TC",sans-serif;color:var(--ink);background:#12
 .after .chip{min-height:40px}
 #undoBar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2d2a25;border:1px solid var(--line);color:inherit;font-weight:700;padding:8px 8px 8px 16px;border-radius:12px;z-index:61;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 32px)}
 #undoBar[hidden]{display:none}
+#spWakeBar{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:#2d2a25;border:1px solid #1ed760;font-weight:700;padding:8px 8px 8px 16px;border-radius:12px;z-index:62;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 32px)}
+#spWakeBar[hidden]{display:none}
+#spWake{text-decoration:none;display:inline-flex;align-items:center}
 .num{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;background:var(--c);color:#191815;font-weight:900}
 .pt{font-weight:700;line-height:1.3}
 .pm{font-size:13px;color:var(--mute)}
@@ -337,6 +340,7 @@ tr.m30 td{border-bottom:2px solid var(--c)}
   <div class="row2" style="justify-content:center"><button class="btn sm pl" style="--c:var(--photo)" id="syClose">關閉</button></div>
 </div></div>
 <div id="syToast" hidden></div>
+<div id="spWakeBar" hidden><span>Spotify App 睡著了</span><a class="btn sm pl" style="--c:#1ed760" id="spWake" target="_blank" rel="noopener">打開 Spotify App</a></div>
 <div id="undoBar" hidden><span id="undoTxt"></span><button class="btn sm" id="undoBtn">復原</button></div>
 
 <div class="band" id="pairband"><div class="wrap gwrap">
@@ -1239,7 +1243,7 @@ const RC={dev:'',devName:'',want:null,owner:null,t:null,busy:false,quiet:0,err:'
 const rcScope=()=>/user-modify-playback-state/.test(ls.get('sp_scope')||'');
 const rcPref=()=>{const v=ls.get('sp_rc');if(v)return v==='1';return /iPhone|iPad|Android|Mobi/i.test(navigator.userAgent)};
 const rcOn=()=>SPA.on&&SPA.ok&&rcScope()&&rcPref();
-const NODEV='找不到你的 Spotify App：請打開手機的 Spotify App，隨便放一首歌再回來，網頁會自動接著播';
+const NODEV='叫不到你的 Spotify App：手機剛放過 YouTube 或別的聲音時，iPhone 會讓 Spotify App 睡著。按下面「打開 Spotify App」，再回到這頁就會自動接著放';
 function rcSay(t){RC.err=t;try{if(RC.owner===RCK&&t)kMsg(t)}catch(x){}}
 let rcQ=Promise.resolve();
 function rcApi(method,path,body){if(method==='GET')return rcApi0(method,path,body);const p=rcQ.then(()=>rcApi0(method,path,body));rcQ=p.catch(()=>{});return p}
@@ -1298,6 +1302,8 @@ function rcCtl(name){const L=[];const c={name,_emit:d=>L.forEach(f=>{try{f({data
   play:()=>rcPlay(c),pause:()=>{if(RC.owner===c)rcCmd('pause')},resume:()=>rcCmd('play'),
   togglePlay:()=>rcCmd(RC.last&&!RC.last.isPaused?'pause':'play'),seek:s=>rcCmd('seek',s)};return c}
 const RCD=rcCtl('dj'),RCK=rcCtl('ktv');
+setInterval(()=>{const b=$('spWakeBar');const show=rcOn()&&RC.owner&&!RC.got&&RC.err===NODEV&&performance.now()-RC.since<10*60*1000;if(b.hidden===!show)return;b.hidden=!show;
+  if(show){const m=(RC.want&&RC.want.uri||'').match(/^spotify:(track|playlist|album):(.+)$/);$('spWake').href=m?'https://open.spotify.com/'+m[1]+'/'+m[2]:'https://open.spotify.com/'}},500);
 RCD.addListener('playback_update',spUpd);RCK.addListener('playback_update',kSpUpd);
 function rcApply(){const on=rcOn();
   if(on){if(SPC!==RCD){SPC=RCD;if(spMode!=='embed'){spMode='embed';try{lib();render()}catch(x){}}}if(KSC&&KSC!==RCK)KSC=RCK;$('kSpBox').hidden=true}
