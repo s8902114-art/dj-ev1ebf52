@@ -247,7 +247,7 @@ td.lk a{color:var(--ink);text-underline-offset:3px}
 tr.m30 td{border-bottom:2px solid var(--c)}
 .foot{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
 @media(max-width:860px){.booth{grid-template-columns:minmax(0,1fr)}.deck{order:-1;position:static}}
-@media(max-width:600px){.edit{grid-template-columns:repeat(2,minmax(0,1fr))}.fig{height:96px;margin:10px 0 8px}.nt{font-size:18px}.edit{max-height:38svh;overflow:auto}.tr{grid-template-columns:1fr 1.3fr 1fr}}
+@media(max-width:600px){.edit{grid-template-columns:repeat(2,minmax(0,1fr))}.fig{height:96px;margin:10px 0 8px}.nt{font-size:18px}.tr{grid-template-columns:1fr 1.3fr 1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* 科技感外觀 */
@@ -274,6 +274,12 @@ input,select{background:#050a14;border-color:#23365c}
 input:focus,select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(45,226,230,.2)}
 .lineBox{margin:14px 0 8px;padding:12px;border:1px dashed var(--line);border-radius:12px;text-align:center}.lineBox b{color:var(--mid)}
 .wed{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.wed .btn{min-width:44px}.wtip{margin:8px 0 0;color:var(--mid)}
+.mark{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:rgba(45,226,230,.04)}
+.mtop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.mpos b{font:700 40px/1 Orbitron,system-ui,sans-serif;color:var(--talk);text-shadow:0 0 12px rgba(45,226,230,.5)}.mpos small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.mio{display:flex;flex-direction:column;gap:4px;text-align:right;color:var(--mute);font-size:15px}.mio b{color:var(--ink);font-size:18px}
+.mrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.mrow .btn{flex:1 1 auto;min-height:44px}
+.mrow.n4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.mrow.n4 .btn{padding:8px 4px;justify-content:center;font-size:15px}
+.btn.pl:hover,.btn.pl:focus,.btn.pl:active{background:var(--c,var(--award));border-color:var(--c,var(--award));color:#050a14;filter:brightness(1.12)}
 .kstage{box-shadow:0 0 0 1px rgba(45,226,230,.25),0 0 40px -14px rgba(45,226,230,.55)}
 .after .chip{border:1.5px solid #2b4170;background:#0c1527;color:var(--ink);padding:6px 14px;border-radius:999px;font-weight:700}
 .after .chip[aria-pressed=true]{background:var(--photo);border-color:var(--photo);color:#050a14;box-shadow:0 0 16px -4px var(--photo)}
@@ -567,7 +573,14 @@ const qOK=x=>!!((x[2]&&spMode==='embed'&&SPC)||ytOK(x[3]));
 const qNextPlayable=(c,i,d)=>{while(i>=0&&i<c.q.length&&!qOK(c.q[i]))i+=d;return i};
 const qCur=c=>P&&P.id===c.id&&(P.kind==='sp'||P.kind==='yt')?P.qi:(qPos[c.id]||0);
 function spLoad(uri,at){$('spWrap').classList.toggle('tall',/:playlist:|:album:/.test(uri));SPS={pos:at,ts:performance.now(),paused:true,dur:0};try{SPC.loadUri(uri,false,at);SPC.play()}catch(x){}}
-function play(id,qi){
+function rcSeqFor(c,qi){if(c.pl||c.loop)return [];
+  if(c.q){const a=[];for(let j=qi;j<c.q.length;j++){const e=c.q[j];if(!qOK(e))continue;if(!e[2])break;a.push({uri:spUri(e[2]),id:c.id,qi:j})}return a.length>1?a:[]}
+  const sid=sidOf(c);if(!sid||urls[c.id]||cueOut(c)!=null)return [];const a=[{uri:spUri(sid),id:c.id}];let cur=c;
+  while(cur.next){const n=cues[cues.indexOf(cur)+1];if(!n||n.q||n.pl||n.loop||urls[n.id]||(n.in||0)>0||cueOut(n)!=null||!sidOf(n))break;a.push({uri:spUri(sidOf(n)),id:n.id});cur=n}
+  return a.length>1?a:[]}
+function rcSeqMove(x){if(!P||P.kind!=='sp'||RC.owner!==RCD)return;if(!getCue(x.id))return;P.id=x.id;if(x.qi!=null){P.qi=x.qi;qPos[x.id]=x.qi}P.last=0;P.started=true;sel=x.id;cursor=null;$('edit').dataset.id='';try{render()}catch(e){}}
+const rcSeqMore=()=>rcOn()&&RC.owner===RCD&&RC.want&&RC.want.seq&&(RC.seqk||0)<RC.want.seq.length-1;
+function play(id,qi,opt){opt=opt||{};
   const c=getCue(id);if(!c)return;
   stopNow(true);sel=id;cursor=null;qi=qi||0;
   if(c.q&&!(spMode==='embed'&&SPC)&&!c.q.some(x=>ytOK(x[3]))){qPos[c.id]=qi;$('edit').dataset.id='';render();msg('按下方清單那首的 ▶，會在 Spotify 打開那首');return}
@@ -577,18 +590,19 @@ function play(id,qi){
     ensureCtx();if(ctx&&ctx.state==='suspended')ctx.resume();
     if(au.src!==urls[id])au.src=urls[id];
     setVol(c.fi>0?0:1);
-    const go=()=>{try{au.currentTime=c.in||0}catch(e){}au.play().catch(()=>{msg('瀏覽器擋下了播放，請再按一次')})};
+    const go=()=>{try{au.currentTime=opt.at??(c.in||0)}catch(e){}au.play().catch(()=>{msg('瀏覽器擋下了播放，請再按一次')})};
     if(au.readyState>=1)go();else au.addEventListener('loadedmetadata',go,{once:true});
     P={id,kind:'file',fade:null};
   }else if(spMode==='embed'&&SPC&&uri){
-    P={id,kind:'sp',t0:performance.now(),started:false,qi,last:0};spLoad(uri,c.q||c.pl?0:(c.in||0));
+    P={id,kind:'sp',t0:performance.now(),started:false,qi,last:0};if(rcOn()&&SPC===RCD&&!opt.free&&opt.at==null){const sq=rcSeqFor(c,qi);rcNextSeq=sq.length?sq:null}spLoad(uri,c.q||c.pl?0:(opt.at??(c.in||0)));
   }else if(yurl&&ytOK(yurl)){
     P={id,kind:'yt',t0:performance.now(),fade:null,qi,vid:ytId(yurl),started:false};$('ytWrap').hidden=false;
-    try{YTP.setVolume(!c.q&&c.fi>0?0:100);YTP.loadVideoById({videoId:P.vid,startSeconds:c.q?0:(c.in||0)})}catch(x){}
+    try{YTP.setVolume(!c.q&&c.fi>0?0:100);YTP.loadVideoById({videoId:P.vid,startSeconds:c.q?0:(opt.at??(c.in||0))})}catch(x){}
   }else{
     P={id,kind:'timer',t0:performance.now(),fade:null,ext:!!c.url};
     if(c.url){let w=null;try{w=window.open(ytAt(c.url,c.in||0),'_blank');if(w)w.opener=null}catch(x){}if(!w)msg('瀏覽器擋住了新分頁，請按下方「在 YouTube 開啟這首」')}
   }
+  if(P){P.free=!!opt.free;P.tail=!!opt.tail;if(opt.at!=null)P.at=opt.at}
   render();loop();
 }
 function fadeOut(){if(!P||P.fade)return;if(P.kind==='yt'){P.fade={t0:performance.now(),dur:Math.max(.5,getCue(P.id)?.fo||3)*1000,from:(()=>{try{return YTP.getVolume()/100}catch(x){return 1}})()};return}if(P.kind==='sp'){stopNow();msg('Spotify 播放器不能調音量，所以直接停止；要淡出請載入音檔');return}
@@ -602,30 +616,30 @@ function loop(){
   const pos=posOf(c),out=cueOut(c);
   if(P.kind==='sp'){
     const el=(performance.now()-P.t0)/1000;
-    if(!P.started&&!SPS.paused&&SPS.ts>P.t0){P.started=true;if(!c.q&&c.in&&SPS.pos<c.in-1.5){try{SPC.seek(c.in)}catch(x){}}}
+    if(!P.started&&!SPS.paused&&SPS.ts>P.t0){P.started=true;if(!c.q&&c.in&&P.at==null&&SPS.pos<c.in-1.5){try{SPC.seek(c.in)}catch(x){}}}
     if(!P.started&&el>8&&!P.warned){P.warned=true;msg(rcOn()?(RC.err||'Spotify App 還沒開始播：請先打開手機的 Spotify App，再按一次 ▶'):'Spotify 還沒開始播：請確認這個瀏覽器已登入 open.spotify.com，或按一下下方播放器的播放鍵')}
-    if(c.q&&P.started&&SPS.dur>0&&(pos>=SPS.dur-0.8||(SPS.paused&&SPS.pos<0.5&&P.last>SPS.dur-5))){
+    if(c.q&&P.started&&SPS.dur>0&&!(rcSeqMore()&&!SPS.paused)&&(pos>=SPS.dur-0.8||(SPS.paused&&SPS.pos<0.5&&P.last>SPS.dur-5))){
       const n=qNextPlayable(c,P.qi+1,1);if(n>=c.q.length){cueDone(c,'暖場歌單播完了');return}$('edit').dataset.id='';play(c.id,n);return}
     else if(P.started)P.last=pos;
-    if(out!=null&&P.started&&pos>=out){cueDone(c,'「'+c.t+'」到終點，已停止');return}
+    if(out!=null&&P.started&&!P.free&&pos>=out){cueDone(c,'「'+c.t+'」到終點，已停止');return}
     if(!c.q&&!c.pl&&out==null&&P.started&&SPS.dur>5&&SPS.paused&&(spPos()>=SPS.dur-1.5||(SPS.pos<0.5&&P.last>SPS.dur-6))){cueDone(c,'「'+c.t+'」放完了');return}
   }
   if(P.kind==='yt'){let st=-1;try{st=YTP.getPlayerState()}catch(x){}if(st===1)P.started=true;
     if(P.started&&st===0){if(c.q){const n=qNextPlayable(c,P.qi+1,1);if(n>=c.q.length){cueDone(c,'暖場歌單播完了');return}$('edit').dataset.id='';play(c.id,n);return}cueDone(c,'「'+c.t+'」放完了');return}}
   if((P.kind==='file'||(P.kind==='yt'&&P.started&&!c.q))&&!P.fade&&!P.preview){const g=c.fi>0?Math.min(1,(pos-(c.in||0))/c.fi):1;setVol(g)}
-  if(P.kind!=='sp'&&out!=null&&!P.fade&&!P.preview&&pos>=out-(c.fo||0))fadeOut();
+  if(P.kind!=='sp'&&out!=null&&!P.fade&&!P.preview&&!P.free&&pos>=out-(c.fo||0))fadeOut();
   if(P&&P.fade){const k=(performance.now()-P.fade.t0)/P.fade.dur;if(P.kind==='file'||P.kind==='yt')setVol(P.fade.from*(1-k));if(k>=1){cueDone(c,'「'+c.t+'」結束，可以下一首');return}}
   if(P.kind==='file'&&au.ended){cueDone(c,'「'+c.t+'」放完了');return}
-  if(P.kind==='timer'&&out!=null&&pos>=out+0.5){cueDone(c,'「'+c.t+'」到終點');return}
+  if(P.kind==='timer'&&out!=null&&!P.free&&pos>=out+0.5){cueDone(c,'「'+c.t+'」到終點');return}
   deckLive(c,pos,out);requestAnimationFrame(loop);
 }
-function cueDone(c,t){const manual=P&&P.manualStop;stopNow();const i=cues.indexOf(c),n=i>=0?cues[i+1]:null;
+function cueDone(c,t){const manual=P&&P.manualStop;if(P&&(P.tail||P.free)){const tl=P.tail;stopNow();msg(tl?'試聽完了：這首會在 '+fmt(cueOut(c))+' 停':'放完了');return}stopNow();const i=cues.indexOf(c),n=i>=0?cues[i+1]:null;
   if(c.loop&&!manual&&!c.pl){$('edit').dataset.id='';if(c.q){const f=qNextPlayable(c,0,1);if(f<c.q.length){play(c.id,f);msg('整份重複：從第 1 首再放一次');return}}else{play(c.id);msg('🔁 單曲循環：再放一次「'+c.t+'」');return}}
   if(c.next&&n&&!manual){sel=n.id;cursor=null;$('edit').dataset.id='';play(n.id);msg('接著放「'+n.t+'」');return}msg(t+(c.next&&!n?'（流程最後一首）':''))}
 let msgT;const msg=t=>{const a=$('alert');a.textContent=t;a.className='alert'+(t?' on':'');clearTimeout(msgT);if(t)msgT=setTimeout(()=>{if(!P){a.textContent='';a.className='alert'}},6000)};
 function deckLive(c,pos,out){
-  $('clock').textContent=out!=null?fmt(Math.max(0,out-pos)):fmt(pos);
-  $('clockSub').textContent=out!=null?'距離終點':'已播放';
+  $('clock').textContent=fmt(pos);{const mn=$('mNow');if(mn&&sel===c.id)mn.textContent=fmt(pos)}
+  $('clockSub').textContent=P.free?'播到這裡（不會自動停）':out!=null&&out>pos?'播到這裡・還有 '+fmt(out-pos)+' 到終點':'播到這裡';
   let t='';
   if(P.kind==='timer'){const src=P.ext?'YouTube':'Spotify';t=P.fade?'現在把 '+src+' 的音量慢慢拉下來':P.ext?'YouTube 在新分頁播放中，約 '+fmt(pos):'Spotify 位置應在 '+fmt(pos);if(!P.fade&&out!=null&&out-pos<(c.fo||0)+5)t='再 '+Math.ceil(out-(c.fo||0)-pos)+' 秒準備淡出'}
   else if(P.kind==='yt')t=c.q?'第 '+(P.qi+1)+'/'+c.q.length+' 首：'+c.q[P.qi][0]+'（YouTube）':P.fade?'淡出中…':!P.started?'載入 YouTube…':'YouTube 播放中 '+fmt(pos);
@@ -688,12 +702,27 @@ function render(){
   }else if(c.q||c.pl){
     E.innerHTML=QL+(c.pl?'<p class="hint">'+esc(c.a+'。按播放會一直接著播，不用設定起點終點。')+'</p><div class="full" id="plBox"><div class="qnav"><button class="btn sm" id="plPrev">⏮ 上一首</button><span class="pm" id="plNow"></span><button class="btn sm" id="plNext">下一首 ⏭</button></div><ol class="ql" id="plList"><li><span class="qt pm">載入歌單中…</span></li></ol></div>':'')+(c.q?'<div class="after"><span class="pm">放完後：</span><button class="chip" id="aStop" aria-pressed="'+(!c.next&&!c.loop)+'">停止</button><button class="chip" id="aNext" aria-pressed="'+(!!c.next)+'">接著放下一首</button><button class="chip" id="aLoop" aria-pressed="'+(!!c.loop)+'">'+(c.q?'整份重複':'單曲循環')+'</button></div>':'')+'<div class="row2"><button class="btn sm" id="up">上移</button><button class="btn sm" id="down">下移</button><button class="btn sm" id="del">刪除</button></div>';
   }else{
-  E.innerHTML='<label>起點<input id="fIn" value="'+fmt(c.in||0)+'" inputmode="numeric"></label><label>終點<input id="fOut" value="'+(c.out==null?'結尾':fmt(c.out))+'"></label><label>淡入（秒）<input id="fFi" type="number" min="0" max="20" value="'+(c.fi||0)+'"></label><label>淡出（秒）<input id="fFo" type="number" min="0" max="20" value="'+(c.fo||0)+'"></label>'+
+  const playing=P&&P.id===c.id;
+  E.innerHTML='<div class="mark full"><div class="mtop"><div class="mpos"><b id="mNow">'+(playing?fmt(posOf(c)):'—')+'</b><small>現在播到</small></div><div class="mio"><span>起點 <b>'+fmt(c.in||0)+'</b></span><span>終點 <b>'+(c.out==null?'整首放完':fmt(c.out))+'</b></span></div></div>'+
+  '<div class="mrow n4"><button class="btn sm" id="mB5">⏪ 5 秒</button><button class="btn sm" id="mB1">◀ 1 秒</button><button class="btn sm" id="mF1">1 秒 ▶</button><button class="btn sm" id="mF5">5 秒 ⏩</button></div>'+
+  '<div class="mrow"><button class="btn pl" style="--c:var(--mid)" id="mIn">📍 現在設為起點</button><button class="btn pl" style="--c:var(--enter)" id="mOut">🏁 現在設為終點</button></div>'+
+  '<div class="mrow"><button class="btn sm" id="m0">從 0:00 聽</button><button class="btn sm" id="mFromIn">從起點聽</button><button class="btn sm" id="mTail">聽終點前 5 秒</button>'+(c.out!=null?'<button class="btn sm" id="mClr">終點改回整首</button>':'')+'</div>'+
+  '<p class="hint">邊聽邊按：聽到要開始的地方按「📍 現在設為起點」，聽到要停的地方按「🏁 現在設為終點」。差一點就按 ◀ ▶ 微調，再按一次設定。用這裡的按鈕聽不會自動停。</p></div>'+
+  '<label>起點<input id="fIn" value="'+fmt(c.in||0)+'" inputmode="numeric"></label><label>終點<input id="fOut" value="'+(c.out==null?'結尾':fmt(c.out))+'"></label><label>淡入（秒）<input id="fFi" type="number" min="0" max="20" value="'+(c.fi||0)+'"></label><label>淡出（秒）<input id="fFo" type="number" min="0" max="20" value="'+(c.fo||0)+'"></label>'+
   '<div class="after"><span class="pm">放完後：</span><button class="chip" id="aStop" aria-pressed="'+(!c.next&&!c.loop)+'">停止</button><button class="chip" id="aNext" aria-pressed="'+(!!c.next)+'">接著放下一首</button><button class="chip" id="aLoop" aria-pressed="'+(!!c.loop)+'">'+(c.q?'整份重複':'單曲循環')+'</button></div>'+'<div class="row2"><span class="btn sm file">'+(urls[c.id]?'換音檔':'載入音檔')+'<input type="file" accept="audio/*" id="fFile"></span>'+(durs[c.id]?'<button class="btn sm" id="setIn">游標設為起點</button><button class="btn sm" id="setOut">游標設為終點</button>':'')+'<button class="btn sm" id="up">上移</button><button class="btn sm" id="down">下移</button><button class="btn sm" id="del">刪除</button></div>'+
   '<p class="hint">'+(durs[c.id]?'點波形任一處試聽並放游標，再按「游標設為起點／終點」。':'時間格式 1:05，終點填「結尾」代表整首。')+(c.fname?' 音檔：'+esc(c.fname):'')+'</p>';
   const upd=()=>{const i=parse($('fIn').value),o=parse($('fOut').value);if(i!==undefined)c.in=i??0;if(o!==undefined)c.out=o;c.fi=+$('fFi').value||0;c.fo=+$('fFo').value||0;save();E.dataset.lock='1';render();delete E.dataset.lock};
   ['fIn','fOut','fFi','fFo'].forEach(k=>$(k).addEventListener('change',upd));
   $('fFile').addEventListener('change',e=>{const f=e.target.files[0];if(f){if(P&&P.id===c.id)stopNow();E.dataset.id='';attach(c.id,f,true)}});
+  const mPos=()=>P&&P.id===c.id?posOf(c):null,mRe=()=>{E.dataset.id='';render()};
+  const mSeek=d=>{const t0=mPos();if(t0==null){play(c.id,0,{at:Math.max(0,(c.in||0)+d),free:true});return}const t=Math.max(0,t0+d);P.free=true;P.at=t;
+    if(P.kind==='sp'){try{SPC.seek(t)}catch(x){}SPS={pos:t,ts:performance.now(),paused:SPS.paused,dur:SPS.dur}}else if(P.kind==='yt'){try{YTP.seekTo(t,true)}catch(x){}}else if(P.kind==='file'){au.currentTime=t}};
+  $('mB5').onclick=()=>mSeek(-5);$('mB1').onclick=()=>mSeek(-1);$('mF1').onclick=()=>mSeek(1);$('mF5').onclick=()=>mSeek(5);
+  $('m0').onclick=()=>play(c.id,0,{at:0,free:true});$('mFromIn').onclick=()=>play(c.id,0,{at:c.in||0,free:true});
+  $('mIn').onclick=()=>{const t=mPos();if(t==null){msg('先按「從 0:00 聽」，聽到要開始的地方再按「📍 現在設為起點」');return}c.in=Math.max(0,Math.floor(t));if(c.out!=null&&c.out<=c.in)c.out=null;save();if(P)P.free=true;mRe();msg('起點設在 '+fmt(c.in))};
+  $('mOut').onclick=()=>{const t=mPos();if(t==null){msg('先按「從起點聽」，聽到要停的地方再按「🏁 現在設為終點」');return}const o=Math.ceil(t);if(o<=(c.in||0)+1){msg('終點要在起點（'+fmt(c.in||0)+'）之後');return}c.out=o;save();if(P)P.free=true;mRe();msg('終點設在 '+fmt(c.out)+'，按「聽終點前 5 秒」可以確認')};
+  $('mTail').onclick=()=>{let o=c.out;if(o==null){const d=P&&P.id===c.id&&P.kind==='sp'?SPS.dur:P&&P.id===c.id&&P.kind==='yt'?(()=>{try{return YTP.getDuration()}catch(x){return 0}})():durs[c.id];if(!d){msg('這首還沒設終點，會整首放完；先播一次讓網頁知道歌多長');return}o=d}play(c.id,0,{at:Math.max(0,o-5),tail:true});msg('從 '+fmt(Math.max(0,o-5))+' 開始，到 '+fmt(o)+' 會停')};
+  if($('mClr'))$('mClr').onclick=()=>{c.out=null;save();mRe();msg('終點改回整首放完')};
   const si=$('setIn'),so=$('setOut'),cur=()=>P&&P.id===c.id?au.currentTime:cursor;
   if(si)si.onclick=()=>{const t=cur();if(t!=null){c.in=Math.floor(t);save();E.dataset.id='';render()}};
   if(so)so.onclick=()=>{const t=cur();if(t!=null){c.out=Math.ceil(t);save();E.dataset.id='';render()}};
@@ -1335,12 +1364,14 @@ async function rcDevice(){const {j}=await rcApi('GET','/devices');const ds=(j&&j
   const mobile=/iPhone|iPad|Android|Mobi/i.test(navigator.userAgent);
   const d=ds.find(d=>d.is_active)||(mobile&&ds.find(d=>/smartphone|tablet|automobile/i.test(d.type)))||ds.find(d=>d.id===RC.dev)||ds[0];RC.dev=d.id;RC.devName=d.name;return d.id}
 function rcEmit(st){const c=RC.owner;if(!c)return;c._emit(st)}
-const rcBody=w=>w.uri.includes(':track:')?{uris:[w.uri],position_ms:w.pos}:Object.assign({context_uri:w.uri,position_ms:w.pos},w.off?{offset:{uri:w.off}}:{});
-let rcNextOff=null;
+const rcBody=w=>w.seq?{uris:w.seq.map(x=>x.uri),position_ms:w.pos}:w.uri.includes(':track:')?{uris:[w.uri],position_ms:w.pos}:Object.assign({context_uri:w.uri,position_ms:w.pos},w.off?{offset:{uri:w.off}}:{});
+let rcNextOff=null,rcNextSeq=null;
 async function rcPlay(c,retry){clearTimeout(RC.pp);RC.pp=0;RC.owner=c;const w=RC.want;if(!w)return;const t0=performance.now();RC.cmd=t0;RC.quiet=t0+700;
   if(!retry){RC.since=t0;RC.got=false;RC.endSent=false;RC.retried=0;RC.tries=0;RC.seeked=false;RC.before=RC.prevUri||'';rcSay('')}
-  const s0=RC.since;let dev=RC.dev,r=await rcApi('PUT','/play'+(dev?'?device_id='+dev:''),rcBody(w));
-  if(r.st===404||r.st===502||(r.st>=400&&r.st!==429&&r.st!==401)){dev=await rcDevice();if(dev)r=await rcApi('PUT','/play?device_id='+dev,rcBody(w))}
+  const s0=RC.since;let dev=RC.dev;
+  if(!retry){RC.seqk=0;if(w.seq||!w.uri.includes(':track:')||!RC.modeAt||performance.now()-RC.modeAt>600000){const dq=dev?'&device_id='+dev:'';RC.modeAt=performance.now();await rcApi('PUT','/shuffle?state=false'+dq);await rcApi('PUT','/repeat?state=off'+dq);if(RC.since!==s0)return}}
+  let r=await rcApi('PUT','/play'+(dev?'?device_id='+dev:''),rcBody(w));
+  if(r.st===404||r.st===502||(r.st>=400&&r.st!==429&&r.st!==401)){dev=await rcDevice();if(dev){if(!RC.modeAt||w.seq){RC.modeAt=performance.now();await rcApi('PUT','/shuffle?state=false&device_id='+dev);await rcApi('PUT','/repeat?state=off&device_id='+dev)}r=await rcApi('PUT','/play?device_id='+dev,rcBody(w))}}
   if(RC.since!==s0)return;
   if(r.st>=200&&r.st<300){rcSay('');RC.quiet=performance.now()+700;rcLoop();return}
   if(!RC.err)rcSay(NODEV);
@@ -1355,7 +1386,9 @@ async function rcTick(){RC.t=null;if(!RC.owner||RC.busy)return;RC.busy=true;
       if(st===429)RC.hold=performance.now()+Math.max(3,ra||5)*1000;
       else if(st===200||st===204){const it=j&&j.item,w=RC.want||{},isT=w.uri&&w.uri.includes(':track:');
         if(it)RC.prevUri=it.uri;const el0=performance.now()-RC.since;
-        const match=!!it&&(!isT||it.uri===w.uri||(it.linked_from&&it.linked_from.uri===w.uri)||(RC.got&&it.uri===RC.gotUri)||(!RC.got&&el0<15000&&it.uri!==RC.before));
+        const sk=it&&w.seq?w.seq.findIndex(x=>x.uri===it.uri||(it.linked_from&&it.linked_from.uri===x.uri)):-1;
+        if(sk>=0&&RC.got&&sk!==RC.seqk){RC.seqk=sk;RC.gotUri=it.uri;try{rcSeqMove(w.seq[sk])}catch(x){}}
+        const match=!!it&&(!isT||sk>=0||it.uri===w.uri||(it.linked_from&&it.linked_from.uri===w.uri)||(RC.got&&it.uri===RC.gotUri)||(!RC.got&&el0<15000&&it.uri!==RC.before));
         let ready=true;
         if(match&&!RC.got){const pr=j.progress_ms||0;ready=j.is_playing&&pr>=w.pos-2500&&pr<=w.pos+el0+3000;
           if(!ready&&j.is_playing&&el0>2500&&!RC.seeked){RC.seeked=true;RC.quiet=performance.now()+700;rcApi('PUT','/seek?position_ms='+w.pos+(RC.dev?'&device_id='+RC.dev:''))}
@@ -1363,18 +1396,19 @@ async function rcTick(){RC.t=null;if(!RC.owner||RC.busy)return;RC.busy=true;
         if(match&&!ready){}
         else if(match){if(!RC.got)rcSay('');RC.got=true;RC.gotUri=it.uri;const chg=!RC.cur||RC.cur.uri!==it.uri;RC.cur={uri:it.uri,name:it.name||'',a:(it.artists||[]).map(x=>x.name).join(', ')};if(chg)setTimeout(plMaybe,300);RC.last={position:j.progress_ms||0,duration:it.duration_ms||0,isPaused:!j.is_playing};RC.dur=RC.last.duration;rcEmit(RC.last);if(j.device&&j.device.id){RC.dev=j.device.id;RC.devName=j.device.name||RC.devName}}
         else if(RC.got){if(!RC.endSent&&isT){RC.endSent=true;RC.last={position:RC.dur||0,duration:RC.dur||0,isPaused:true};rcEmit(RC.last);const s0=RC.since;
-            setTimeout(()=>{if(RC.since===s0)rcApi('PUT','/pause'+(RC.dev?'?device_id='+RC.dev:''))},2500)}}
+            setTimeout(()=>{if(RC.since===s0)rcApi('PUT','/pause'+(RC.dev?'?device_id='+RC.dev:''))},900)}}
         else{const el=performance.now()-RC.since;
           if(el>4000&&RC.retried<2&&!RC.err){RC.retried++;rcPlay(RC.owner,true)}
           else if(el>12000&&!RC.err)rcSay('Spotify App 沒有開始放這首：打開手機的 Spotify App，再回來按一次 ▶')}}}}
   finally{RC.busy=false}
   const el=performance.now()-(RC.cmd||0);
   if(RC.last&&RC.last.isPaused&&el>15000&&RC.got)return;
-  RC.t=setTimeout(rcTick,document.visibilityState!=='visible'?3000:el<8000?1000:2000)}
+  const left=RC.last&&!RC.last.isPaused&&RC.dur?RC.dur-RC.last.position:1e9;
+  RC.t=setTimeout(rcTick,document.visibilityState!=='visible'?3000:left<6000?400:el<8000?1000:2000)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&RC.owner&&rcOn()){if(!RC.got&&RC.want&&RC.since&&performance.now()-RC.since<10*60*1000)rcPlay(RC.owner,true);rcLoop()}});
 function rcLoop(){if(!RC.t)RC.t=setTimeout(rcTick,300)}
 function rcCtl(name){const L=[];const c={name,_emit:d=>L.forEach(f=>{try{f({data:d})}catch(x){}}),addListener:(n,f)=>{if(n==='playback_update')L.push(f)},
-  loadUri:(uri,_,at)=>{RC.owner=c;RC.want={uri,pos:Math.max(0,Math.round((at||0)*1000)),off:rcNextOff||undefined};rcNextOff=null},
+  loadUri:(uri,_,at)=>{RC.owner=c;RC.want={uri,pos:Math.max(0,Math.round((at||0)*1000)),off:rcNextOff||undefined,seq:(c===RCD&&rcNextSeq)||undefined};rcNextOff=null;rcNextSeq=null},
   play:()=>rcPlay(c),pause:()=>{if(RC.owner===c)rcCmd('pause')},resume:()=>rcCmd('play'),
   togglePlay:()=>rcCmd(RC.last&&!RC.last.isPaused?'pause':'play'),seek:s=>rcCmd('seek',s)};return c}
 const RCD=rcCtl('dj'),RCK=rcCtl('ktv');
