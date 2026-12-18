@@ -273,6 +273,7 @@ h1 .tt,h1{background:linear-gradient(92deg,#f2f8ff 10%,#2de2e6 55%,#ff5ad9 95%);
 input,select{background:#050a14;border-color:#23365c}
 input:focus,select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(45,226,230,.2)}
 .lineBox{margin:14px 0 8px;padding:12px;border:1px dashed var(--line);border-radius:12px;text-align:center}.lineBox b{color:var(--mid)}
+.wed{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.wed .btn{min-width:44px}.wtip{margin:8px 0 0;color:var(--mid)}
 .kstage{box-shadow:0 0 0 1px rgba(45,226,230,.25),0 0 40px -14px rgba(45,226,230,.55)}
 .after .chip{border:1.5px solid #2b4170;background:#0c1527;color:var(--ink);padding:6px 14px;border-radius:999px;font-weight:700}
 .after .chip[aria-pressed=true]{background:var(--photo);border-color:var(--photo);color:#050a14;box-shadow:0 0 16px -4px var(--photo)}
@@ -491,6 +492,11 @@ const THEMES=[
   end:[['Take Me Home, Country Roads','John Denver','整首','全場合唱收尾'],['Happy Trails','Roy Rogers','整首','牛仔的道別歌'],['Wagon Wheel','Darius Rucker','整首','輕鬆送客']]}}];
 const secs=d=>{const p=d.split(':');return +p[0]*60+ +p[1]};
 const durOf=r=>{const x=SPID[r[0]+'|'+r[1]];return x&&x[1]?Math.round(x[1]/1000):secs(r[2])};
+let WE={};try{WE=JSON.parse(localStorage.getItem('warmEdit')||'{}')||{}}catch(e){WE={}}
+function weIds(){for(const k in WE){const ids=WE[k]&&WE[k].ids;if(ids)for(const key in ids)if(!SPID[key])SPID[key]=ids[key]}}
+function weSet(k,arr,ids){const o=WE[k]||{s:[],ids:{}};o.s=arr;if(ids)Object.assign(o.ids||(o.ids={}),ids);WE[k]=o;weSave()}
+function weSave(){try{localStorage.setItem('warmEdit',JSON.stringify(WE))}catch(e){}if(typeof syDirty==='function')syDirty()}
+let wEdit=false;weIds();
 const total=(k,W=WARM)=>W[k].s.reduce((a,r)=>a+durOf(r),0);
 const EX=[['warm','暖場歌單・中文',WARM.zh.s.length+' 首・約 '+Math.round(total('zh')/60)+' 分',0,null,3,8],['enter','The Greatest Show','Hugh Jackman（大娛樂家）',0,40,0,4],['talk','Jazz in the Background','Spotify 歌單・小組討論',0,null,0,0],['mid','Uptown Funk','Mark Ronson ft. Bruno Mars',0,null,0,5],['award','Espresso','Sabrina Carpenter',0,45,0,3],['award','派對動物','五月天',0,45,0,3],['photo','粉色海洋','周杰倫',40,90,2,4],['end','乾杯','五月天',0,null,0,8]];
 const sc=k=>SC.find(s=>s.k===k);
@@ -773,7 +779,7 @@ $('clearBtn').onclick=()=>ask('c','清空流程',()=>{stopNow();cues.forEach(c=>
 if(!seeded)cues.forEach(c=>{if(c.q===undefined&&c.scene==='warm'&&c.t.startsWith('暖場歌單'))c.q=qOf(WARM.zh);if(c.scene==='talk'&&!c.pl){const r=TALK.find(x=>x[0]===c.t);if(r)c.pl=r[2]}});
 /* library */
 let th=THEMES[0];try{th=THEMES.find(t=>t.k===localStorage.getItem('djtheme2'))||th}catch(e){}
-const wtabs=()=>Object.assign({},th.warm,WARM);let wl=Object.keys(wtabs())[0];
+const wtabs=()=>{const W=Object.assign({},th.warm,WARM);for(const k in WE)if(W[k]&&WE[k]&&Array.isArray(WE[k].s))W[k]=Object.assign({},W[k],{s:WE[k].s});return W};let wl=Object.keys(wtabs())[0];
 const q2=(t,a)=>encodeURIComponent(t+' '+a);
 const pbtn=(t,a,attr)=>{const id=(SPID[t+'|'+a]||[])[0];
   if(spMode==='embed'&&id)return '<button class="btn sm pl" '+attr+'>▶ 播放</button>';
@@ -842,7 +848,7 @@ function spHtml(){if(!SPA.on)return '<div class="sphint"><b>這裡只搜得到�
   const add='加入「'+sc(tab).n+'」';
   const AR=!R.artist&&R.artists.length?'<div class="arow">'+R.artists.map((n,i)=>'<button class="btn sm" data-sar="'+i+'">看「'+esc(n)+'」的所有歌</button>').join('')+'</div>':'';
   const head=R.artist?'<div class="arow"><h3 class="rh">「'+esc(R.artist)+'」的歌</h3><button class="btn sm" id="spBack">回到搜尋結果</button></div>':'<h3 class="rh">Spotify 上的歌</h3>';
-  const T=R.tracks.map((x,i)=>'<li><button class="qb" data-st="'+i+'" aria-label="播放">▶</button><span class="qt">'+esc(x.t)+' <small>'+esc(x.a)+' · '+fmt(x.ms/1000)+'</small></span><button class="btn sm" data-sta="'+i+'">'+add+'</button></li>').join('');
+  const T=R.tracks.map((x,i)=>'<li><button class="qb" data-st="'+i+'" aria-label="播放">▶</button><span class="qt">'+esc(x.t)+' <small>'+esc(x.a)+' · '+fmt(x.ms/1000)+'</small></span><button class="btn sm" data-sta="'+i+'">'+add+'</button>'+(tab==='warm'?'<button class="btn sm" data-stw="'+i+'">加到暖場歌單</button>':'')+'</li>').join('');
   const more=R.loading?'<p class="pm">載入中…</p>':R.next!=null?'<button class="btn sm more" id="spMore">載入更多（目前 '+R.tracks.length+' 首）</button>':R.tracks.length?'<p class="pm">共 '+R.tracks.length+' 首，已經全部列出。</p>':'';
   const L=R.artist?'':R.lists.slice(0,8).map((x,i)=>'<li><button class="qb" data-sl="'+i+'" aria-label="播放">▶</button><span class="qt">'+esc(x.t)+' <small>歌單 · '+esc(x.a)+(x.n?' · '+x.n+' 首':'')+'</small></span><button class="btn sm" data-sla="'+i+'">'+add+'</button></li>').join('');
   return AR+head+'<ol class="ql sres">'+(T||'<li class="pm">沒有找到歌曲</li>')+'</ol>'+more+(R.moreErr?'<p class="pm">載入更多失敗（代碼 '+esc(String(R.moreErr))+'）</p>':'')+(L?'<h3 class="rh">Spotify 上的歌單</h3><ol class="ql sres">'+L+'</ol>':'')+'<p class="pm">「加入」會排進目前選的情境；想放別的情境，先點下面的情境再加入。</p>'}
@@ -856,8 +862,8 @@ function lib(){
   $('qn').textContent='';
   if(tab==='warm'){
     if(!WT[wl])wl=Object.keys(WT)[0];const W=WT[wl];let cum=0,mark=false;
-    const rows=W.s.map((r,i)=>{const d=durOf(r);cum+=d;let x='';if(!mark&&cum>=1800){mark=true;x=' class="m30"'}return '<tr'+x+'><td class="n">'+(i+1)+'</td><td><b>'+esc(r[0])+'</b><div class="pm">'+esc(r[1])+'</div></td><td class="tm">'+fmt(d)+'</td><td class="tm">'+fmt(cum)+'</td><td class="lk">'+pbtn(r[0],r[1],'data-pw="'+i+'"')+'</td></tr>'}).join('');
-    $('cards').innerHTML='<div class="warm" style="--c:'+s.c+'"><div class="wbar"><div class="chips sub">'+Object.keys(WT).map(k=>'<button class="chip" style="--c:'+s.c+'" aria-pressed="'+(k===wl)+'" data-l="'+k+'">'+WT[k].n+'</button>').join('')+'</div><div class="wsum"><b>'+W.s.length+' 首・約 '+Math.round(total(wl,WT)/60)+' 分鐘</b>'+(spMode==='embed'?'<button class="btn sm pl" data-pq>▶ 從第 1 首連續播</button>':'')+'<button class="btn sm" data-addw>整份加入流程</button></div></div><div class="scroll"><table><thead><tr><th>#</th><th>歌名</th><th>長度</th><th>累計</th><th>播放</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="pm">黃線那首播完約 30 分鐘，只需要半小時就放到那裡；不到一小時的歌單可以接另一份。</p></div>';
+    const rows=W.s.map((r,i)=>{const d=durOf(r);cum+=d;let x='';if(!mark&&cum>=1800){mark=true;x=' class="m30"'}return '<tr'+x+'><td class="n">'+(i+1)+'</td><td><b>'+esc(r[0])+'</b><div class="pm">'+esc(r[1])+'</div></td><td class="tm">'+fmt(d)+'</td><td class="tm">'+fmt(cum)+'</td><td class="lk">'+(wEdit?'<span class="wed"><button class="btn sm" data-wu="'+i+'" aria-label="往上">↑</button><button class="btn sm" data-wd="'+i+'" aria-label="往下">↓</button><button class="btn sm" data-wx="'+i+'" aria-label="刪掉">✕</button></span>':'<span class="wed">'+pbtn(r[0],r[1],'data-pw="'+i+'"')+'<button class="btn sm" data-wa="'+i+'">＋流程</button></span>')+'</td></tr>'}).join('');
+    $('cards').innerHTML='<div class="warm" style="--c:'+s.c+'"><div class="wbar"><div class="chips sub">'+Object.keys(WT).map(k=>'<button class="chip" style="--c:'+s.c+'" aria-pressed="'+(k===wl)+'" data-l="'+k+'">'+WT[k].n+'</button>').join('')+'</div><div class="wsum"><b>'+W.s.length+' 首・約 '+Math.round(total(wl,WT)/60)+' 分鐘</b>'+(spMode==='embed'?'<button class="btn sm pl" data-pq>▶ 從第 1 首連續播</button>':'')+'<button class="btn sm" data-addw>整份加入流程</button><button class="btn sm'+(wEdit?' pl':'')+'" data-wedit>'+(wEdit?'改好了':'調整這份歌單')+'</button>'+(wEdit&&WE[wl]?'<button class="btn sm" data-wreset>還原原本的歌單</button>':'')+'</div>'+(wEdit?'<p class="pm wtip">按 ↑ ↓ 換順序、✕ 刪掉。要加歌：在上面搜尋框搜 Spotify，搜尋結果按「加到暖場歌單」。改的內容會同步到其他裝置。</p>':'')+'</div><div class="scroll"><table><thead><tr><th>#</th><th>歌名</th><th>長度</th><th>累計</th><th>播放</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="pm">黃線那首播完約 30 分鐘，只需要半小時就放到那裡；不到一小時的歌單可以接另一份。</p></div>';
     return}
   if(tab==='talk'){$('cards').innerHTML='<div class="cards">'+TALK.map((r,i)=>'<div class="card" style="--c:'+s.c+'"><div class="ct">'+esc(r[0])+'</div><div class="pm">Spotify 歌單・'+esc(r[4])+'</div><div class="clap">'+esc(r[3])+'</div><p class="why">'+esc(r[1])+'</p><div class="links">'+(spMode==='embed'?'<button class="btn sm pl" data-pp="'+i+'">▶ 播放</button>':'<a class="btn sm pl" href="https://open.spotify.com/playlist/'+r[2]+'" target="_blank" rel="noopener">▶ Spotify</a>')+'<button class="btn sm" data-ap="'+i+'">加入流程</button></div></div>').join('')+'</div>';return}
   $('cards').innerHTML='<div class="cards">'+(th.lib[tab]||LIB[tab]).map((r,i)=>'<div class="card" style="--c:'+s.c+'"><div class="ct">'+esc(r[0])+'</div><div class="pm">'+esc(r[1])+'</div>'+(r[4]?'<div class="clap">'+esc(r[4])+'</div>':'')+'<p class="why"><span class="use">'+r[2]+'</span>'+esc(r[3])+'</p><div class="links">'+pbtn(r[0],r[1],'data-pc="'+i+'"')+'<button class="btn sm" data-add="'+i+'">加入流程</button>'+yt(r[0],r[1])+'</div></div>').join('')+'</div>';
@@ -875,12 +881,19 @@ $('cards').addEventListener('click',e=>{
   const sar=e.target.closest('[data-sar]');if(sar){spArtistAll(spRes.artists[+sar.dataset.sar]);return}
   const st=e.target.closest('[data-st]');if(st){const x=spRes.tracks[+st.dataset.st];tmp={id:'tmp'+(uid++),scene:tab,t:x.t,a:x.a,in:0,out:null,fi:0,fo:0,sid:x.id};$('edit').dataset.id='';play(tmp.id,0);return}
   const sta=e.target.closest('[data-sta]');if(sta){const x=spRes.tracks[+sta.dataset.sta],whole=tab==='warm'||tab==='end'||tab==='talk';const n=mk(tab,x.t,x.a,0,whole?null:30,whole?2:0,whole?6:3);n.sid=x.id;insert(n);done(sta);return}
+  const stw=e.target.closest('[data-stw]');if(stw){const x=spRes.tracks[+stw.dataset.stw],W2=wtabs()[wl];if(!W2)return;const key=x.t+'|'+x.a;if(W2.s.some(r=>r[0]+'|'+r[1]===key)){stw.textContent='已經在歌單裡';return}
+    SPID[key]=[x.id,x.ms];weSet(wl,W2.s.concat([[x.t,x.a,fmt(x.ms/1000)]]),{[key]:[x.id,x.ms]});stw.textContent='已加到「'+W2.n+'」';stw.disabled=true;return}
   const sl=e.target.closest('[data-sl]');if(sl){const x=spRes.lists[+sl.dataset.sl];preview(tab,x.t,'Spotify 歌單',null,x.id);return}
   const sla=e.target.closest('[data-sla]');if(sla){const x=spRes.lists[+sla.dataset.sla],n=mk(tab,x.t,'Spotify 歌單',0,null,0,0);n.pl=x.id;insert(n);done(sla);return}
   const sr=e.target.closest('[data-sr]');if(sr){const h=hits[+sr.dataset.sr];if(h.pl)preview('talk',h.t,h.a,null,h.pl);else preview(h.scene,h.t,h.a);return}
   const sa=e.target.closest('[data-sa]');if(sa){const h=hits[+sa.dataset.sa];let n;if(h.pl){n=mk('talk',h.t,h.a,0,null,0,0);n.pl=h.pl}else{const whole=h.scene==='warm'||h.scene==='end'||h.use==='整首';n=mk(h.scene,h.t,h.a,0,whole?null:30,whole?2:0,whole?6:3);const u=URLS[h.t+'|'+h.a];if(u)n.url=u}insert(n);done(sa);return}
   const l=e.target.closest('[data-l]');if(l){wl=l.dataset.l;lib();return}
   const WT=wtabs(),W=WT[wl],list=th.lib[tab]||LIB[tab];
+  if(e.target.closest('[data-wedit]')){wEdit=!wEdit;lib();return}
+  if(e.target.closest('[data-wreset]')){if(confirm('把「'+W.n+'」還原成原本的歌單？'))  {delete WE[wl];weSave();lib()}return}
+  const wmv=e.target.closest('[data-wu],[data-wd],[data-wx]');if(wmv){const a=W.s.slice(),i=+(wmv.dataset.wu??wmv.dataset.wd??wmv.dataset.wx);
+    if(wmv.dataset.wx!=null)a.splice(i,1);else{const j=i+(wmv.dataset.wu!=null?-1:1);if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]}weSet(wl,a);lib();return}
+  const wa=e.target.closest('[data-wa]');if(wa){const r=W.s[+wa.dataset.wa],n=mk('warm',r[0],r[1],0,null,2,6);const id=(SPID[r[0]+'|'+r[1]]||[])[0];if(id)n.sid=id;const u=URLS[r[0]+'|'+r[1]];if(u)n.url=u;insert(n);done(wa);return}
   const pw=e.target.closest('[data-pw]');if(pw){const r=W.s[+pw.dataset.pw];preview('warm',r[0],r[1]);return}
   if(e.target.closest('[data-pq]')){preview('warm','暖場歌單・'+W.n,W.s.length+' 首',qOf(W));return}
   const pp=e.target.closest('[data-pp]');if(pp){const r=TALK[+pp.dataset.pp];preview('talk',r[0],'Spotify 歌單・'+r[3],null,r[2]);return}
@@ -1388,7 +1401,8 @@ function syBtn(){const b=$('syncBtn');if(!syCodeGet()){b.innerHTML='☁ 同步�
 async function syDerive(c){const h=async x=>new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x)));
   const t=await h('djsync-topic:'+c);syTopic='djsync-'+[...t.slice(0,10)].map(b=>b.toString(16).padStart(2,'0')).join('');
   syKey=await crypto.subtle.importKey('raw',await h('djsync-key:'+c),'AES-GCM',false,['encrypt','decrypt'])}
-function syDirty(){if(syApplying||!SYNC_ON)return;const j=JSON.stringify(cues);if(j===ls.get('sync_j'))return;ls.set('sync_j',j);ls.set('sync_t',String(Date.now()));if(syCodeGet())sySchedule(20000)}
+function syJ(){return JSON.stringify(cues)+'|'+JSON.stringify(WE)}
+function syDirty(){if(syApplying||!SYNC_ON)return;const j=syJ();if(j===ls.get('sync_j'))return;ls.set('sync_j',j);ls.set('sync_t',String(Date.now()));if(syCodeGet())sySchedule(4000)}
 syHook=syDirty;
 /* 播放時讓螢幕保持亮著：手機鎖螢幕或切到別的 App，網頁就會停住，沒辦法準時換下一首 */
 let wakeLk=null;
@@ -1396,9 +1410,9 @@ async function wakeOn(){try{if(!wakeLk&&navigator.wakeLock&&document.visibilityS
 function wakeOff(){try{if(wakeLk)wakeLk.release()}catch(e){}wakeLk=null}
 setInterval(()=>{let on=false;try{on=!!P||(MODE==='ktv'&&!!KC)}catch(e){}if(on)wakeOn();else wakeOff()},2000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){let on=false;try{on=!!P||(MODE==='ktv'&&!!KC)}catch(e){}if(on)wakeOn()}});
-function sySchedule(d){clearTimeout(syTimer);syTimer=setTimeout(syPublish,Math.max(d,syLastPub+60000-Date.now()))}
+function sySchedule(d){clearTimeout(syTimer);syTimer=setTimeout(syPublish,Math.max(d,syLastPub+8000-Date.now()))}
 async function syPublish(){if(!syKey||!syCodeGet())return;syLastPub=Date.now();const t=syT()||Date.now();if(!syT())ls.set('sync_t',String(t));
-  try{const body=JSON.stringify({v:1,t,cues,yt:ls.get('ytkey')||''});const iv=crypto.getRandomValues(new Uint8Array(12));
+  try{const body=JSON.stringify({v:1,t,cues,we:WE,yt:ls.get('ytkey')||''});const iv=crypto.getRandomValues(new Uint8Array(12));
     let raw=new TextEncoder().encode(body),z=0;
     if(window.CompressionStream){try{raw=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());z=1}catch(x){raw=new TextEncoder().encode(body);z=0}}
     const ct=b64e(await crypto.subtle.encrypt({name:'AES-GCM',iv},syKey,raw));
@@ -1415,10 +1429,10 @@ async function syGot(d){let m;try{m=JSON.parse(d.message)}catch(x){return}if(!m|
     if(!Array.isArray(o.cues))return;if(!syBest||o.t>syBest.t||(o.t===syBest.t&&b.time>=syBest.time))syBest={t:o.t,time:b.time,d:o};
     if(syReady)syConsider()}catch(e){}}
 function syApply(o){try{const old=localStorage.getItem('djcues5');if(old)ls.set('djcues5_bak',old)}catch(e){}
-  syApplying=true;try{cues=o.cues;let mx=0;cues.forEach(c=>{const n=+String(c.id).replace(/\D/g,'');if(n>mx)mx=n});if(mx>=uid)uid=mx+1;
-    if(!cues.some(c=>c.id===sel))sel=cues[0]?.id||null;save();ls.set('sync_j',JSON.stringify(cues));ls.set('sync_t',String(o.t));
+  syApplying=true;try{if(o.we&&typeof o.we==='object'){WE=o.we;try{localStorage.setItem('warmEdit',JSON.stringify(WE))}catch(e){}weIds()}cues=o.cues;let mx=0;cues.forEach(c=>{const n=+String(c.id).replace(/\D/g,'');if(n>mx)mx=n});if(mx>=uid)uid=mx+1;
+    if(!cues.some(c=>c.id===sel))sel=cues[0]?.id||null;save();ls.set('sync_j',syJ());ls.set('sync_t',String(o.t));
     if(o.yt&&/^[A-Za-z0-9_-]{30,60}$/.test(o.yt)&&o.yt!==ls.get('ytkey')){ls.set('ytkey',o.yt);YT_KEY=o.yt}}finally{syApplying=false}
-  try{render()}catch(e){}syWhen=Date.now();sySay('已從其他裝置更新歌單（'+hhmm(syWhen)+'）');syToast('☁ 歌單已從其他裝置更新')}
+  try{render();lib()}catch(e){}syWhen=Date.now();sySay('已從其他裝置更新歌單（'+hhmm(syWhen)+'）');syToast('☁ 歌單已從其他裝置更新')}
 function syConsider(){const lt=syT();
   if(!syBest){if(lt>0)sySchedule(500);else sySay('雲端目前沒有歌單。請在有歌單的那台打開「☁ 已同步」，按「把這台的歌單傳給其他裝置」，這台幾秒內就會收到。');return}
   if(syBest.t>lt&&syBest.d)syApply(syBest.d);
@@ -1428,17 +1442,17 @@ function syPoll(){if(!syKey)return Promise.resolve();return new Promise(f=>{if(s
     syES=rlES(syTopic,ok=>{if(!ok){sySay('連不上同步伺服器，請確認有網路（公司或飯店 Wi-Fi 可能會擋，可以改用 4G 或下面的 LINE 傳歌單）');return f()}syReady=true;syConsider();f()});
     syES.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch(x){return}if(d.event==='message')syGot(d)}})}
 async function syConnect(){if(!SYNC_ON)return;const c=syCodeGet();if(!c)return syBtn();await syDerive(c);syBtn();await syPoll()}
-async function syJoin(c){ls.set('sync',c);ls.set('sync_t','0');ls.set('sync_j',JSON.stringify(cues));syBest=null;syBuf={};syReady=false;sySay('加入了，正在下載歌單…');await syConnect()}
+async function syJoin(c){ls.set('sync',c);ls.set('sync_t','0');ls.set('sync_j',syJ());syBest=null;syBuf={};syReady=false;sySay('加入了，正在下載歌單…');await syConnect()}
 function syOpen(){const c=syCodeGet();$('syncOver').hidden=false;$('syOffBox').hidden=!!c;$('syOnBox').hidden=!c;
   if(c){$('syCodeShow').textContent=syFmt(c);const el=$('syQr');el.innerHTML='';loadQR(()=>{new QRCode(el,{text:SITE+'#sync='+c,width:220,height:220,colorDark:'#191815',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})})}
   else $('syMsg').textContent=''}
 if(SYNC_ON){
   $('syncBtn').onclick=syOpen;$('syClose').onclick=()=>$('syncOver').hidden=true;
-  $('syNew').onclick=async()=>{const c=(rid()+rid()).slice(0,16);ls.set('sync',c);ls.set('sync_j',JSON.stringify(cues));ls.set('sync_t',String(Date.now()));syBest=null;syBuf={};syReady=false;syOpen();sySay('同步開好了，正在上傳…');await syConnect()};
+  $('syNew').onclick=async()=>{const c=(rid()+rid()).slice(0,16);ls.set('sync',c);ls.set('sync_j',syJ());ls.set('sync_t',String(Date.now()));syBest=null;syBuf={};syReady=false;syOpen();sySay('同步開好了，正在上傳…');await syConnect()};
   $('syPair').onclick=()=>{$('syncOver').hidden=true;kPairStart(true)};
   $('syJoin').onclick=async()=>{const c=syNorm($('syCode').value);if(!c){$('syMsg').textContent='同步碼不對，是 16 個英文字母和數字';return}$('syCode').value='';syOpen();$('syOffBox').hidden=true;$('syOnBox').hidden=false;await syJoin(c);syOpen()};
   $('syCopy').onclick=async()=>{const u=SITE+'#sync='+syCodeGet();try{await navigator.clipboard.writeText(u);sySay('複製好了，可以用 LINE 傳給自己，在另一台打開')}catch(e){prompt('複製這個連結',u)}};
-  async function lnPack(){const raw=new TextEncoder().encode(JSON.stringify(cues));const z=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());return 'DJ1:'+b64e(z)}
+  async function lnPack(){const raw=new TextEncoder().encode(JSON.stringify({c:cues,we:WE}));const z=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());return 'DJ1:'+b64e(z)}
   $('lnOut').onclick=async()=>{let code;try{code=await lnPack()}catch(e){sySay('這個瀏覽器太舊，沒辦法打包歌單');return}
     const text='選歌台歌單（'+cues.length+' 首）：在另一台按「☁ 同步歌單」→「貼上歌單」，把這整段貼上\n'+code;
     if(navigator.share&&/iPhone|iPad|Android/i.test(navigator.userAgent)){try{await navigator.share({text});sySay('選 LINE 傳給自己就可以了');return}catch(e){if(e&&e.name==='AbortError')return}}
@@ -1446,14 +1460,14 @@ if(SYNC_ON){
   $('lnIn').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){}if(!/DJ1:/.test(t))t=prompt('把 LINE 收到的整段文字貼在這裡：')||'';
     const m=t.match(/DJ1:([A-Za-z0-9+\/=_-]+)/);if(!m){if(t)sySay('看不懂這段文字，請把 LINE 收到的整段都複製起來再試');return}
     let list;try{const pt=await new Response(new Blob([b64d(m[1])]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();list=JSON.parse(new TextDecoder().decode(pt))}catch(e){sySay('這段歌單不完整，請重新複製整段再試');return}
-    if(!Array.isArray(list)){sySay('這段不是歌單');return}
+    let we2=null;if(list&&!Array.isArray(list)&&Array.isArray(list.c)){we2=list.we||null;list=list.c}if(!Array.isArray(list)){sySay('這段不是歌單');return}
     if(!confirm('用收到的歌單（'+list.length+' 首）取代這台的歌單（'+cues.length+' 首）？'))return;
     try{const old=localStorage.getItem('djcues5');if(old)ls.set('djcues5_bak',old)}catch(e){}
     cues=list;let mx=0;cues.forEach(c=>{const n=+String(c.id).replace(/\D/g,'');if(n>mx)mx=n});if(mx>=uid)uid=mx+1;
-    if(!cues.some(c=>c.id===sel))sel=cues[0]?.id||null;save();render();sySay('已換成收到的 '+cues.length+' 首歌單')};
+    if(we2&&typeof we2==='object'){WE=we2;weIds();weSave()}if(!cues.some(c=>c.id===sel))sel=cues[0]?.id||null;save();render();try{lib()}catch(e){}sySay('已換成收到的 '+cues.length+' 首歌單')};
   $('syX').onclick=()=>$('syClose').click();
-  $('syPush').onclick=async()=>{if(!confirm('用這台的歌單（'+cues.length+' 首）蓋過其他裝置的歌單？'))return;ls.set('sync_j',JSON.stringify(cues));ls.set('sync_t',String(Date.now()));syLastPub=0;clearTimeout(syTimer);sySay('上傳中…');await syPublish();if(syWhen&&Date.now()-syWhen<5000)sySay('已把這台的 '+cues.length+' 首傳上去了，其他裝置打開網頁幾秒內就會更新')};
-  $('syNow').onclick=async()=>{sySay('同步中…');syReady=false;await syPoll();if(!syBest&&cues.length){ls.set('sync_j',JSON.stringify(cues));ls.set('sync_t',String(Date.now()));syLastPub=0;sySchedule(0)}else if(syBest&&syBest.t===syT())sySchedule(0)};
+  $('syPush').onclick=async()=>{if(!confirm('用這台的歌單（'+cues.length+' 首）蓋過其他裝置的歌單？'))return;ls.set('sync_j',syJ());ls.set('sync_t',String(Date.now()));syLastPub=0;clearTimeout(syTimer);sySay('上傳中…');await syPublish();if(syWhen&&Date.now()-syWhen<5000)sySay('已把這台的 '+cues.length+' 首傳上去了，其他裝置打開網頁幾秒內就會更新')};
+  $('syNow').onclick=async()=>{sySay('同步中…');syReady=false;await syPoll();if(!syBest&&cues.length){ls.set('sync_j',syJ());ls.set('sync_t',String(Date.now()));syLastPub=0;sySchedule(0)}else if(syBest&&syBest.t===syT())sySchedule(0)};
   $('syLeave').onclick=()=>{if(!confirm('這台退出同步？這台的歌單會留著，只是不再跟其他裝置更新。'))return;ls.del('sync');ls.del('sync_t');if(syES){syES.close();syES=null}syKey=null;syBest=null;syWhen=0;syBtn();syOpen()};
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&syKey)syPoll()});
   setInterval(()=>{if(syKey&&syBest&&syBest.t===syT()&&Date.now()/1000-syBest.time>3*3600)sySchedule(0)},30*60*1000);
