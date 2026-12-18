@@ -528,7 +528,7 @@ const sidOf=c=>c&&(c.sid||(SPID[c.t+'|'+c.a]||[])[0]);
 const spUrl=id=>id.startsWith('al:')?'https://open.spotify.com/album/'+id.slice(3):'https://open.spotify.com/track/'+id;
 const spUri=id=>id.startsWith('al:')?'spotify:album:'+id.slice(3):'spotify:track:'+id;
 function mode(){const m=$('mode');m.hidden=spMode==='wait';m.className='mode '+spMode;
-  m.textContent=rcOn()?'Spotify 用遙控播放：按 ▶ 會叫你的 Spotify App 放整首，網頁照樣管起點、終點和歌詞。手機上要先打開 Spotify App 一次。':spMode==='embed'?'Spotify 播放器已連上：按 ▶ 就在這頁播放，播到終點自動停。要先在這個瀏覽器登入 open.spotify.com（你的 Premium 帳號），才會播整首。':'claude.ai 上不能在頁面裡播歌，所以 ▶ 會在 Spotify 打開那首歌。想在頁面裡直接播，請用下載版 DJ選歌台.html。';
+  m.textContent=rcOn()?'Spotify 用遙控播放：按 ▶ 會叫你的 Spotify App 放整首，網頁管起點、終點、換下一首。播放時這頁要留在畫面上（不要鎖螢幕、不要切到別的 App），網頁才能準時換歌；放歌時螢幕會自動保持亮著。':spMode==='embed'?'Spotify 播放器已連上：按 ▶ 就在這頁播放，播到終點自動停。要先在這個瀏覽器登入 open.spotify.com（你的 Premium 帳號），才會播整首。':'claude.ai 上不能在頁面裡播歌，所以 ▶ 會在 Spotify 打開那首歌。想在頁面裡直接播，請用下載版 DJ選歌台.html。';
   $('spWrap').hidden=rcOn()||(spMode!=='embed'&&spWhy==='blocked')}
 const toLink=why=>{if(spMode!=='wait')return;spMode='link';spWhy=why;mode();lib();render()};
 window.onSpotifyIframeApiReady=API=>{SPAPI=API;try{API.createController($('spEmbed'),{uri:'spotify:track:76zQfy7oguyy6SrFO3sh0C',width:'100%',height:80},ctl=>{SPC=ctl;spMode='embed';
@@ -596,7 +596,7 @@ function loop(){
       const n=qNextPlayable(c,P.qi+1,1);if(n>=c.q.length){cueDone(c,'暖場歌單播完了');return}$('edit').dataset.id='';play(c.id,n);return}
     else if(P.started)P.last=pos;
     if(out!=null&&P.started&&pos>=out){cueDone(c,'「'+c.t+'」到終點，已停止');return}
-    if(!c.q&&!c.pl&&out==null&&P.started&&SPS.dur>5&&SPS.paused&&spPos()>=SPS.dur-1.5){cueDone(c,'「'+c.t+'」放完了');return}
+    if(!c.q&&!c.pl&&out==null&&P.started&&SPS.dur>5&&SPS.paused&&(spPos()>=SPS.dur-1.5||(SPS.pos<0.5&&P.last>SPS.dur-6))){cueDone(c,'「'+c.t+'」放完了');return}
   }
   if(P.kind==='yt'){let st=-1;try{st=YTP.getPlayerState()}catch(x){}if(st===1)P.started=true;
     if(P.started&&st===0){if(c.q){const n=qNextPlayable(c,P.qi+1,1);if(n>=c.q.length){cueDone(c,'暖場歌單播完了');return}$('edit').dataset.id='';play(c.id,n);return}cueDone(c,'「'+c.t+'」放完了');return}}
@@ -1351,6 +1351,12 @@ async function syDerive(c){const h=async x=>new Uint8Array(await crypto.subtle.d
   syKey=await crypto.subtle.importKey('raw',await h('djsync-key:'+c),'AES-GCM',false,['encrypt','decrypt'])}
 function syDirty(){if(syApplying||!SYNC_ON)return;const j=JSON.stringify(cues);if(j===ls.get('sync_j'))return;ls.set('sync_j',j);ls.set('sync_t',String(Date.now()));if(syCodeGet())sySchedule(3000)}
 syHook=syDirty;
+/* 播放時讓螢幕保持亮著：手機鎖螢幕或切到別的 App，網頁就會停住，沒辦法準時換下一首 */
+let wakeLk=null;
+async function wakeOn(){try{if(!wakeLk&&navigator.wakeLock&&document.visibilityState==='visible'){wakeLk=await navigator.wakeLock.request('screen');wakeLk.addEventListener('release',()=>{wakeLk=null})}}catch(e){}}
+function wakeOff(){try{if(wakeLk)wakeLk.release()}catch(e){}wakeLk=null}
+setInterval(()=>{let on=false;try{on=!!P||(MODE==='ktv'&&!!KC)}catch(e){}if(on)wakeOn();else wakeOff()},2000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){let on=false;try{on=!!P||(MODE==='ktv'&&!!KC)}catch(e){}if(on)wakeOn()}});
 function sySchedule(d){clearTimeout(syTimer);syTimer=setTimeout(syPublish,Math.max(d,syLastPub+12000-Date.now()))}
 async function syPublish(){if(!syKey||!syCodeGet())return;syLastPub=Date.now();const t=syT()||Date.now();if(!syT())ls.set('sync_t',String(t));
   try{const body=JSON.stringify({v:1,t,cues,yt:ls.get('ytkey')||''});const iv=crypto.getRandomValues(new Uint8Array(12));
