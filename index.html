@@ -1364,9 +1364,9 @@ async function rcApi0(method,path,body){const at=await spToken();if(!at){rcSay('
     if(!r.ok){const re=(j&&j.error&&(j.error.reason||j.error.message))||'';
       rcSay(r.status===404||/NO_ACTIVE_DEVICE/.test(re)?NODEV:/PREMIUM/i.test(re)?'Spotify 遙控播放要 Premium 帳號':r.status===429?'Spotify 說請求太多次，等幾秒會自動再試':r.status===401?'Spotify 登入過期了，請按右上角重新登入':r.status===403?'Spotify 不讓遙控（'+re+'），請按右上角重新登入 Spotify':'Spotify 回應錯誤 '+r.status+(re?'（'+re+'）':''))}
     return{st:r.status,j,ra}}catch(e){rcSay('連不上 Spotify，請確認網路');return{st:0}}}
-async function rcDevice(){const {j}=await rcApi('GET','/devices');const ds=(j&&j.devices||[]).filter(d=>!d.is_restricted);if(!ds.length){rcSay(NODEV);return ''}
+async function rcDevice(){const {j}=await rcApi('GET','/devices');const ds=(j&&j.devices||[]).filter(d=>!d.is_restricted);if(!ds.length){rcSay(/iPhone|iPad|Android|Mobi/i.test(navigator.userAgent)?NODEV:'叫不到 Spotify App：請先打開這台電腦上的 Spotify App（要登入同一個帳號），隨便放一首再暫停，回到這頁就會自動接著放');return ''}
   const mobile=/iPhone|iPad|Android|Mobi/i.test(navigator.userAgent);
-  const d=ds.find(d=>d.is_active)||(mobile&&ds.find(d=>/smartphone|tablet|automobile/i.test(d.type)))||ds.find(d=>d.id===RC.dev)||ds[0];RC.dev=d.id;RC.devName=d.name;return d.id}
+  const d=(!mobile&&ds.find(d=>/computer/i.test(d.type)))||ds.find(d=>d.is_active)||(mobile&&ds.find(d=>/smartphone|tablet|automobile/i.test(d.type)))||ds.find(d=>d.id===RC.dev)||ds[0];RC.dev=d.id;RC.devName=d.name;return d.id}
 function rcEmit(st){const c=RC.owner;if(!c)return;c._emit(st)}
 const rcBody=w=>w.seq?{uris:w.seq.map(x=>x.uri),position_ms:w.pos}:w.uri.includes(':track:')?{uris:[w.uri],position_ms:w.pos}:Object.assign({context_uri:w.uri,position_ms:w.pos},w.off?{offset:{uri:w.off}}:{});
 let rcNextOff=null,rcNextSeq=null;
