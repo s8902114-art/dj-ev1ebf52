@@ -118,7 +118,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
 .qt{flex:1;min-width:0;line-height:1.3}
 .qt small{color:var(--mute);font-weight:400}
 .ytwrap{margin-top:12px;border-radius:12px;overflow:hidden;background:#000}
-.ytwrap iframe{display:block;width:100%;border:0}
+.ytwrap iframe{display:block;width:100%;border:0}.ytwrap.off{height:0;margin:0}.ytslot.pre{position:fixed;right:0;bottom:0;width:200px;height:113px;opacity:.01;pointer-events:none;z-index:-1}
 .search{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:14px 0 4px}
 .search input{flex:1 1 320px;max-width:560px;padding:11px 14px;border-radius:10px}
 .sbadge{display:inline-block;font-size:12px;font-weight:700;color:#050a14;background:var(--c);border-radius:6px;padding:1px 7px}
@@ -318,7 +318,7 @@ input:focus,select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3
         <button class="btn" id="stopBtn">■ 停止</button>
       </div>
       <div class="spwrap" id="spWrap"><div id="spEmbed"></div></div>
-      <div class="ytwrap" id="ytWrap" hidden><div id="ytEmbed"></div></div>
+      <div class="ytwrap off" id="ytWrap"><div class="ytslot" id="ytS1"><div id="ytEmbed"></div></div><div class="ytslot pre" id="ytS2"><div id="ytEmbed2"></div></div></div>
       <div class="djlyr" id="djLyr" hidden><div class="ll" id="dL1"></div><div class="ll l2" id="dL2"></div><div class="djlb"><button class="btn sm" id="dAlign">對齊下一句</button><button class="btn sm" id="dBk">歌詞慢一點</button><button class="btn sm" id="dFw">歌詞快一點</button><span class="pm" id="dMsg"></span></div></div>
       <a id="openSp" class="open" target="_blank" rel="noopener" hidden>在 Spotify 開啟這首</a>
       <div class="edit" id="edit"></div>
@@ -563,8 +563,24 @@ const ytId=u=>{const m=String(u||'').match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/e
 const ytOK=u=>{const v=ytId(u);return !!(ytMode==='ok'&&YTP&&v&&!ytBad[v])};
 const ytTime=()=>{try{return YTP.getCurrentTime()||0}catch(x){return 0}};
 window.onYouTubeIframeAPIReady=()=>{try{const pv={playsinline:1,rel:0};if(location.protocol.startsWith('http'))pv.origin=location.origin;
-  YTP=new YT.Player('ytEmbed',{width:'100%',height:'150',playerVars:pv,events:{onReady:()=>{ytMode='ok';lib();render();if(MODE==='ktv'){kInit();kRender()}},
-  onError:()=>{if(P&&P.kind==='yt'){ytBad[P.vid]=1;stopNow();msg('YouTube 不讓這支影片在這頁播，請按下方「在 YouTube 開啟這首」')}}}})}catch(x){ytMode='none'}};
+  const ytErr=e=>{if(YTB&&e.target===YTB){if(ytPre.vid)ytBad[ytPre.vid]=1;ytPre={};return}if(P&&P.kind==='yt'){ytBad[P.vid]=1;stopNow();msg('YouTube 不讓這支影片在這頁播，請按下方「在 YouTube 開啟這首」')}};
+  const ytSt=e=>{if(YTB&&e.target===YTB&&e.data===1&&ytPre.vid&&!ytPre.ok){ytPre.ok=true;try{YTB.pauseVideo();YTB.seekTo(ytPre.at,true)}catch(x){}}};
+  YTP=new YT.Player('ytEmbed',{width:'100%',height:'150',playerVars:pv,events:{onReady:()=>{ytMode='ok';lib();render();if(MODE==='ktv'){kInit();kRender()}},onError:ytErr,onStateChange:ytSt}});
+  const pb=new YT.Player('ytEmbed2',{width:'100%',height:'150',playerVars:pv,events:{onReady:()=>{YTB=pb;ytPreSoon()},onError:ytErr,onStateChange:ytSt}})}catch(x){ytMode='none'}};
+/* 預先載入：下一首 YouTube 先在背景載好、停在起點，按播放時直接換過去 */
+let YTB=null,ytPre={},ytPreT=0;
+function ytShow(on){$('ytWrap').classList.toggle('off',!on)}
+function ytSwap(){const a=YTP;YTP=YTB;YTB=a;$('ytS1').classList.toggle('pre');$('ytS2').classList.toggle('pre');ytPre={}}
+function ytPreload(vid,at){if(!YTB||!vid||ytBad[vid])return;if(ytPre.vid===vid&&Math.abs((ytPre.at||0)-at)<1)return;ytPre={vid,at,ok:false};try{YTB.mute();YTB.loadVideoById({videoId:vid,startSeconds:at})}catch(x){ytPre={}}}
+function ytPreSoon(){clearTimeout(ytPreT);ytPreT=setTimeout(ytPreWant,500)}
+function ytPreWant(){try{if(!YTB||MODE==='ktv'||ytMode!=='ok')return;const spOn=spMode==='embed'&&SPC;
+  const qe=(c,i)=>{const e=c.q[i];return e&&!(spOn&&e[2])&&ytOK(e[3])?[ytId(e[3]),0]:null};
+  const one=c=>{if(!c||c.pl||urls[c.id])return null;if(c.q)return qe(c,qNextPlayable(c,qPos[c.id]||0,1));if(spOn&&sidOf(c))return null;return ytOK(c.url)?[ytId(c.url),c.in||0]:null};
+  let w=null;const pc=P&&getCue(P.id);
+  if(pc&&pc.q&&P.kind==='yt')w=qe(pc,qNextPlayable(pc,P.qi+1,1));
+  if(!w){const sc0=getCue(sel);if(sc0&&!(P&&P.id===sc0.id))w=one(sc0)}
+  if(!w&&pc){const i=cues.indexOf(pc);if(i>=0)w=one(cues[i+1])}
+  if(w)ytPreload(w[0],w[1])}catch(x){}}
 {const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.async=true;s.onerror=()=>{ytMode='none'};document.head.appendChild(s);setTimeout(()=>{if(ytMode==='wait')ytMode='none'},9000)}
 /* playback engine */
 const ytAt=(u,sec)=>{if(!/youtu/.test(u)||!sec)return u;try{const x=new URL(u);x.searchParams.set('t',Math.floor(sec)+'s');return x.toString()}catch(e){return u}};
@@ -600,18 +616,20 @@ function play(id,qi,opt){opt=opt||{};volLast=null;
   }else if(spMode==='embed'&&SPC&&uri){
     P={id,kind:'sp',t0:performance.now(),started:false,qi,last:0};if(rcOn()&&SPC===RCD&&!opt.free&&opt.at==null){const sq=rcSeqFor(c,qi);rcNextSeq=sq.length?sq:null;rcNextFi=!c.q&&!c.pl&&c.fi>0?c.fi*1000:0}spLoad(uri,c.q||c.pl?0:(opt.at??(c.in||0)));
   }else if(yurl&&ytOK(yurl)){
-    P={id,kind:'yt',t0:performance.now(),fade:null,qi,vid:ytId(yurl),started:false};$('ytWrap').hidden=false;
-    try{YTP.setVolume(!c.q&&c.fi>0?0:100);YTP.loadVideoById({videoId:P.vid,startSeconds:c.q?0:(opt.at??(c.in||0))})}catch(x){}
+    P={id,kind:'yt',t0:performance.now(),fade:null,qi,vid:ytId(yurl),started:false};ytShow(1);
+    const st0=c.q?0:(opt.at??(c.in||0));
+    if(YTB&&ytPre.vid===P.vid){ytSwap();try{YTP.unMute();YTP.setVolume(!c.q&&c.fi>0?0:100);if(Math.abs(ytTime()-st0)>1.5)YTP.seekTo(st0,true);YTP.playVideo()}catch(x){}}
+    else try{YTP.setVolume(!c.q&&c.fi>0?0:100);YTP.loadVideoById({videoId:P.vid,startSeconds:st0})}catch(x){}
   }else{
     P={id,kind:'timer',t0:performance.now(),fade:null,ext:!!c.url};
     if(c.url){let w=null;try{w=window.open(ytAt(c.url,c.in||0),'_blank');if(w)w.opener=null}catch(x){}if(!w)msg('瀏覽器擋住了新分頁，請按下方「在 YouTube 開啟這首」')}
   }
   if(P){P.free=!!opt.free;P.tail=!!opt.tail;if(opt.at!=null)P.at=opt.at}
-  render();loop();
+  render();loop();ytPreSoon();
 }
 function fadeOut(){if(!P||P.fade)return;if(P.kind==='yt'){P.fade={t0:performance.now(),dur:Math.max(.5,getCue(P.id)?.fo||3)*1000,from:(()=>{try{return YTP.getVolume()/100}catch(x){return 1}})()};return}if(P.kind==='sp'){if(spCanFade()){spFade(getCue(P.id)?.fo||3);return}stopNow();msg('網頁播放器不能調音量，所以直接停止；用電腦的 Spotify App 播才能淡出');return}
   const c=getCue(P.id);P.fade={t0:performance.now(),dur:Math.max(.5,c?.fo||3)*1000,from:gain?gain.gain.value:au.volume}}
-function stopNow(keep){au.pause();if(P&&P.kind==='yt'&&YTP){try{YTP.pauseVideo()}catch(x){}$('ytWrap').hidden=true}if(P&&P.kind==='sp'&&SPC){try{SPC.pause()}catch(x){}}P=null;if(!keep)render()}
+function stopNow(keep){setTimeout(pbLabel,0);au.pause();if(P&&P.kind==='yt'&&YTP){try{YTP.pauseVideo()}catch(x){}ytShow(0)}if(P&&P.kind==='sp'&&SPC){try{SPC.pause()}catch(x){}}P=null;if(!keep)render()}
 const spPos=()=>SPS.paused?SPS.pos:SPS.pos+(performance.now()-SPS.ts)/1000;
 const posOf=c=>!P||P.id!==c.id?(cursor??c.in??0):P.kind==='file'?au.currentTime:P.kind==='sp'?spPos():P.kind==='yt'?ytTime():(c.in||0)+(performance.now()-P.t0)/1000;
 function loop(){
@@ -642,7 +660,9 @@ function cueDone(c,t){const manual=P&&P.manualStop;if(P&&(P.tail||P.free)){const
   if(c.loop&&!manual&&!c.pl){$('edit').dataset.id='';if(c.q){const f=qNextPlayable(c,0,1);if(f<c.q.length){play(c.id,f);msg('整份重複：從第 1 首再放一次');return}}else{play(c.id);msg('🔁 單曲循環：再放一次「'+c.t+'」');return}}
   if(c.next&&n&&!manual){sel=n.id;cursor=null;$('edit').dataset.id='';play(n.id);msg('接著放「'+n.t+'」');return}msg(t+(c.next&&!n?'（流程最後一首）':''))}
 let msgT;const msg=t=>{const a=$('alert');a.textContent=t;a.className='alert'+(t?' on':'');clearTimeout(msgT);if(t)msgT=setTimeout(()=>{if(!P){a.textContent='';a.className='alert'}},6000)};
+function pbLabel(){const b=$('playBtn');if(!b)return;const on=P&&P.id===sel&&!P.preview,t=!on?'▶ 播放':(P.kind==='yt'||P.kind==='sp')&&!P.started?'⏳ 載入中…':'■ 停這首';if(b.textContent!==t)b.textContent=t}
 function deckLive(c,pos,out){
+  pbLabel();
   $('clock').textContent=fmt(pos);{const mn=$('mNow');if(mn&&sel===c.id)mn.textContent=fmt(pos)}
   $('clockSub').textContent=P.free?'播到這裡（不會自動停）':out!=null&&out>pos?'播到這裡・還有 '+fmt(out-pos)+' 到終點':'播到這裡';
   let t='';
@@ -685,6 +705,7 @@ new ResizeObserver(()=>{const c=getCue(sel);drawWave(c,c?posOf(c):0)}).observe($
 /* render */
 const kindOf=c=>urls[c.id]?'音檔':c.url&&!c.sid&&!c.pl?(/youtu/.test(c.url)?'YouTube 連結':'外部連結'):c.pl?'Spotify 歌單':c.q?'歌單 '+c.q.length+' 首':sidOf(c)?'Spotify':'Spotify 搜尋';
 function render(){
+  if(typeof ytPreSoon==='function')ytPreSoon();
   const L=$('list');let html='',last='';
   if(!cues.length)html='<p class="pm">流程是空的。到下方選歌庫按「加入流程」，或恢復範例流程。</p>';
   cues.forEach((c,i)=>{const s=sc(c.scene);if(c.scene!==last){html+='<div class="scene" style="--c:'+s.c+'">'+s.n+'</div>';last=c.scene}
@@ -694,7 +715,7 @@ function render(){
   $('npLabel').textContent=P?'正在播放':'已選';
   $('nt').textContent=c?(P&&(P.kind==='sp'||P.kind==='yt')&&c.q&&P.id===c.id?c.q[P.qi][0]:c.t):'—';$('na').textContent=c?(P&&(P.kind==='sp'||P.kind==='yt')&&c.q&&P.id===c.id?c.q[P.qi][1]+' · '+c.t:c.a+' · '+sc(c.scene).n):'';
   if(!P){$('clock').textContent=c&&cueOut(c)!=null?fmt(cueOut(c)-(c.in||0)):'—';$('clockSub').textContent=c&&cueOut(c)!=null?'片段長度':c&&c.q?'歌單':'整首'}
-  $('playBtn').disabled=!c;
+  $('playBtn').disabled=!c;pbLabel();
   const os=$('openSp'),qe=c&&c.q?c.q[qCur(c)]||[]:null,sid=c&&!c.pl&&(qe?qe[2]:sidOf(c)),href=c&&c.pl?'https://open.spotify.com/playlist/'+c.pl:sid?spUrl(sid):qe?qe[3]||null:c&&c.url||null;os.hidden=!href;if(href){os.href=href;os.textContent=c.pl?'在 Spotify 開啟這份歌單':sid?'在 Spotify 開啟這首':/youtu/.test(href)?'在 YouTube 開啟這首':'開啟這首的連結'}
   const E=$('edit');
   if(!c){E.innerHTML='';E.dataset.id='';drawWave(null);return}
