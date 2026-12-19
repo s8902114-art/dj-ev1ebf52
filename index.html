@@ -1433,7 +1433,10 @@ const spCanFade=()=>rcOn()&&SPC===RCD&&RC.volOK&&RC.got;
 function spFade(sec){if(!P||P.fade)return;const from=RC.maskVol!=null?RC.maskVol:(RC.vol||70),cur=RC.ramp&&RC.curVol!=null?RC.curVol:from;RC.maskVol=from;ls.set('sp_maskv',String(from));clearTimeout(RC.maskT);const ms=Math.max(300,sec*1000*cur/Math.max(1,from));rcRamp(cur,0,ms);P.fade={t0:performance.now(),dur:ms+150,from:1,sp:1}}
 function rcUnmask(ramp){clearTimeout(RC.maskT);if(RC.maskVol==null)return;const v=RC.maskVol;RC.maskVol=null;ls.del('sp_maskv');if(ramp>0){rcRamp(0,v,ramp);return}clearInterval(RC.ramp);RC.ramp=null;rcApi('PUT','/volume?volume_percent='+v+(RC.dev?'&device_id='+RC.dev:''),null,true)}
 async function rcCmd(k,s){const t0=performance.now();RC.cmd=t0;RC.quiet=t0+700;const q=RC.dev?'?device_id='+RC.dev:'';
-  if(k==='pause'){RC.since=t0;clearInterval(RC.ramp);RC.ramp=null;clearTimeout(RC.maskT);if(RC.last){RC.last.isPaused=true;rcEmit(RC.last)}clearTimeout(RC.pp);RC.pp=setTimeout(()=>{RC.pp=0;if(RC.since===t0){rcApi('PUT','/pause'+q);rcUnmask()}},250);return}
+  if(k==='pause'){RC.since=t0;clearInterval(RC.ramp);RC.ramp=null;clearTimeout(RC.maskT);if(RC.last){RC.last.isPaused=true;rcEmit(RC.last)}clearTimeout(RC.pp);RC.pp=setTimeout(async()=>{RC.pp=0;if(RC.since!==t0)return;await rcApi('PUT','/pause'+q);if(RC.maskVol==null)return;
+    /* 等 Spotify App 真的停了，再把音量調回來，免得最後爆一聲 */
+    for(let i=0;i<10;i++){await new Promise(f=>setTimeout(f,350));if(RC.since!==t0)return;const r=await rcApi('GET','?market=from_token',null,true);if(r.st===204||!(r.j&&r.j.is_playing))break}
+    await new Promise(f=>setTimeout(f,400));if(RC.since===t0)rcUnmask()},250);return}
   else if(k==='play'){await rcApi('PUT','/play'+q)}
   else if(k==='seek'){await rcApi('PUT','/seek?position_ms='+Math.round(s*1000)+(RC.dev?'&device_id='+RC.dev:''))}
   rcLoop()}
