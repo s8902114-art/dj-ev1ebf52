@@ -577,7 +577,7 @@ function ytPreWant(){try{if(!YTB||MODE==='ktv'||ytMode!=='ok')return;const spOn=
   const qe=(c,i)=>{const e=c.q[i];return e&&!(spOn&&e[2])&&ytOK(e[3])?[ytId(e[3]),0]:null};
   const one=c=>{if(!c||c.pl||urls[c.id])return null;if(c.q)return qe(c,qNextPlayable(c,qPos[c.id]||0,1));if(spOn&&sidOf(c))return null;return ytOK(c.url)?[ytId(c.url),c.in||0]:null};
   let w=null;const pc=P&&getCue(P.id);
-  if(pc&&pc.q&&P.kind==='yt')w=qe(pc,qNextPlayable(pc,P.qi+1,1));
+  if(pc&&pc.q&&P.kind==='yt')w=qe(pc,qStep(pc,P.qi,1));
   if(!w){const sc0=getCue(sel);if(sc0&&!(P&&P.id===sc0.id))w=one(sc0)}
   if(!w&&pc){const i=cues.indexOf(pc);if(i>=0)w=one(cues[i+1])}
   if(w)ytPreload(w[0],w[1])}catch(x){}}
@@ -589,13 +589,16 @@ const getCue=id=>cues.find(x=>x.id===id)||(tmp&&tmp.id===id?tmp:null);
 const cueOut=c=>c.q||c.pl?null:(c.out??durs[c.id]??null);
 const qOf=W=>W.s.map(r=>[r[0],r[1],(SPID[r[0]+'|'+r[1]]||[])[0]||null,URLS[r[0]+'|'+r[1]]||null]).filter(x=>x[2]||x[3]);
 const qPos={};
-function qShuffle(c){if(!c.q)return;if(!c.q0)c.q0=c.q.slice();const a=c.q0.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}c.q=a;qPos[c.id]=0;save()}
+const qOrd={};
+function qNewOrd(c,first){const a=c.q.map((_,i)=>i).filter(i=>qOK(c.q[i])&&i!==first);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}if(first!=null&&first>=0)a.unshift(first);qOrd[c.id]=a;return a}
+function qStep(c,cur,d){if(!c.shuf)return qNextPlayable(c,cur+d,d);let a=qOrd[c.id];if(!a||!a.includes(cur))a=qNewOrd(c,cur);let k=a.indexOf(cur)+d;while(k>=0&&k<a.length&&!qOK(c.q[a[k]]))k+=d;return k<0?-1:k>=a.length?c.q.length:a[k]}
+function qFixOld(){let ch=0;cues.forEach(c=>{if(c.q0){c.q=c.q0;delete c.q0;ch=1}});if(ch)save()}
 const qOK=x=>!!((x[2]&&spMode==='embed'&&SPC)||ytOK(x[3]));
 const qNextPlayable=(c,i,d)=>{while(i>=0&&i<c.q.length&&!qOK(c.q[i]))i+=d;return i};
 const qCur=c=>P&&P.id===c.id&&(P.kind==='sp'||P.kind==='yt')?P.qi:(qPos[c.id]||0);
 function spLoad(uri,at){$('spWrap').classList.toggle('tall',/:playlist:|:album:/.test(uri));SPS={pos:at,ts:performance.now(),paused:true,dur:0};try{SPC.loadUri(uri,false,at);SPC.play()}catch(x){}}
 function rcSeqFor(c,qi){if(c.pl||c.loop)return [];
-  if(c.q){const a=[];for(let j=qi;j<c.q.length;j++){const e=c.q[j];if(!qOK(e))continue;if(!e[2])break;a.push({uri:spUri(e[2]),id:c.id,qi:j})}return a.length>1?a:[]}
+  if(c.q){const a=[];const ord=c.shuf?(()=>{let o=qOrd[c.id];if(!o||!o.includes(qi))o=qNewOrd(c,qi);return o.slice(o.indexOf(qi))})():c.q.map((_,j)=>j).slice(qi);for(const j of ord){const e=c.q[j];if(!qOK(e))continue;if(!e[2])break;a.push({uri:spUri(e[2]),id:c.id,qi:j})}return a.length>1?a:[]}
   const sid=sidOf(c);if(!sid||urls[c.id]||cueOut(c)!=null)return [];const a=[{uri:spUri(sid),id:c.id}];let cur=c;
   while(cur.next){const n=cues[cues.indexOf(cur)+1];if(!n||n.q||n.pl||n.loop||urls[n.id]||(n.in||0)>0||cueOut(n)!=null||!sidOf(n))break;a.push({uri:spUri(sidOf(n)),id:n.id});cur=n}
   return a.length>1?a:[]}
@@ -603,7 +606,7 @@ function rcSeqMove(x){if(!P||P.kind!=='sp'||RC.owner!==RCD)return;if(!getCue(x.i
 const rcSeqMore=()=>rcOn()&&RC.owner===RCD&&RC.want&&RC.want.seq&&(RC.seqk||0)<RC.want.seq.length-1;
 function play(id,qi,opt){opt=opt||{};volLast=null;
   const c=getCue(id);if(!c)return;
-  if(c.q&&c.shuf&&qi==null&&!(P&&P.id===c.id)){qShuffle(c);$('edit').dataset.id=''}
+  if(c.q&&c.shuf&&qi==null&&!(P&&P.id===c.id)){const a=qNewOrd(c);if(a.length)qi=a[0]}
   stopNow(true);sel=id;cursor=null;qi=qi||0;
   if(c.q&&!(spMode==='embed'&&SPC)&&!c.q.some(x=>ytOK(x[3]))){qPos[c.id]=qi;$('edit').dataset.id='';render();msg('按下方清單那首的 ▶，會在 Spotify 打開那首');return}
   if(c.q){qi=qNextPlayable(c,qi,1);if(qi>=c.q.length){msg('這份清單沒有能在這頁播的歌');return}qPos[c.id]=qi}
@@ -643,14 +646,14 @@ function loop(){
     if(!P.started&&!SPS.paused&&SPS.ts>P.t0){P.started=true;if(!c.q&&c.in&&P.at==null&&SPS.pos<c.in-1.5){try{SPC.seek(c.in)}catch(x){}}}
     if(!P.started&&el>8&&!P.warned){P.warned=true;msg(rcOn()?(RC.err||'Spotify App 還沒開始播：請先打開手機的 Spotify App，再按一次 ▶'):'Spotify 還沒開始播：請確認這個瀏覽器已登入 open.spotify.com，或按一下下方播放器的播放鍵')}
     if(c.q&&P.started&&SPS.dur>0&&!(rcSeqMore()&&!SPS.paused)&&(pos>=SPS.dur-0.8||(SPS.paused&&SPS.pos<0.5&&P.last>SPS.dur-5))){
-      const n=qNextPlayable(c,P.qi+1,1);if(n>=c.q.length){cueDone(c,'暖場歌單播完了');return}$('edit').dataset.id='';play(c.id,n);return}
+      const n=qStep(c,P.qi,1);if(n>=c.q.length){cueDone(c,'暖場歌單播完了');return}$('edit').dataset.id='';play(c.id,n);return}
     else if(P.started)P.last=pos;
     if(c.fo>0&&out!=null&&P.started&&!P.free&&!P.fade&&pos>=out-c.fo&&spCanFade())spFade(c.fo);
     if(out!=null&&P.started&&!P.free&&pos>=out){cueDone(c,'「'+c.t+'」到終點，已停止');return}
     if(!c.q&&!c.pl&&out==null&&P.started&&SPS.dur>5&&SPS.paused&&(spPos()>=SPS.dur-1.5||(SPS.pos<0.5&&P.last>SPS.dur-6))){cueDone(c,'「'+c.t+'」放完了');return}
   }
   if(P.kind==='yt'){let st=-1;try{st=YTP.getPlayerState()}catch(x){}if(st===1)P.started=true;
-    if(P.started&&st===0){if(c.q){const n=qNextPlayable(c,P.qi+1,1);if(n>=c.q.length){cueDone(c,'暖場歌單播完了');return}$('edit').dataset.id='';play(c.id,n);return}cueDone(c,'「'+c.t+'」放完了');return}}
+    if(P.started&&st===0){if(c.q){const n=qStep(c,P.qi,1);if(n>=c.q.length){cueDone(c,'暖場歌單播完了');return}$('edit').dataset.id='';play(c.id,n);return}cueDone(c,'「'+c.t+'」放完了');return}}
   if((P.kind==='file'||(P.kind==='yt'&&P.started&&!c.q))&&!P.fade&&!P.preview){const g=c.fi>0?Math.min(1,(pos-(c.in||0))/c.fi):1;setVol(g)}
   if(P.kind!=='sp'&&out!=null&&!P.fade&&!P.preview&&!P.free&&pos>=out-(c.fo||0))fadeOut();
   if(P&&P.fade){const k=(performance.now()-P.fade.t0)/P.fade.dur;if(P.kind==='file'||P.kind==='yt')setVol(P.fade.from*(1-k));if(k>=1){cueDone(c,'「'+c.t+'」結束，可以下一首');return}}
@@ -659,7 +662,7 @@ function loop(){
   {const t=performance.now();if(!P.uiT||t-P.uiT>120){P.uiT=t;deckLive(c,pos,out)}}requestAnimationFrame(loop);
 }
 function cueDone(c,t){const manual=P&&P.manualStop;if(P&&(P.tail||P.free)){const tl=P.tail;stopNow();msg(tl?'試聽完了：這首會在 '+fmt(cueOut(c))+' 停':'放完了');return}stopNow();const i=cues.indexOf(c),n=i>=0?cues[i+1]:null;
-  if(c.loop&&!manual&&!c.pl){$('edit').dataset.id='';if(c.q){if(c.shuf){qShuffle(c);$('edit').dataset.id=''}const f=qNextPlayable(c,0,1);if(f<c.q.length){play(c.id,f);msg(c.shuf?'整份重複：重新打亂再放一次':'整份重複：從第 1 首再放一次');return}}else{play(c.id);msg('🔁 單曲循環：再放一次「'+c.t+'」');return}}
+  if(c.loop&&!manual&&!c.pl){$('edit').dataset.id='';if(c.q){const f=c.shuf?(qNewOrd(c)[0]??c.q.length):qNextPlayable(c,0,1);if(f<c.q.length){play(c.id,f);msg(c.shuf?'整份重複：再隨機放一輪':'整份重複：從第 1 首再放一次');return}}else{play(c.id);msg('🔁 單曲循環：再放一次「'+c.t+'」');return}}
   if(c.next&&n&&!manual){sel=n.id;cursor=null;$('edit').dataset.id='';play(n.id);msg('接著放「'+n.t+'」');return}msg(t+(c.next&&!n?'（流程最後一首）':''))}
 let msgT;const msg=t=>{const a=$('alert');a.textContent=t;a.className='alert'+(t?' on':'');clearTimeout(msgT);if(t)msgT=setTimeout(()=>{if(!P){a.textContent='';a.className='alert'}},6000)};
 function pbLabel(){const b=$('playBtn');if(!b)return;const on=P&&P.id===sel&&!P.preview,t=!on?'▶ 播放':(P.kind==='yt'||P.kind==='sp')&&!P.started?'⏳ 載入中…':'■ 停這首';if(b.textContent!==t)b.textContent=t}
@@ -707,7 +710,7 @@ new ResizeObserver(()=>{const c=getCue(sel);drawWave(c,c?posOf(c):0)}).observe($
 /* render */
 const kindOf=c=>urls[c.id]?'音檔':c.url&&!c.sid&&!c.pl?(/youtu/.test(c.url)?'YouTube 連結':'外部連結'):c.pl?'Spotify 歌單':c.q?'歌單 '+c.q.length+' 首':sidOf(c)?'Spotify':'Spotify 搜尋';
 function render(){
-  if(typeof ytPreSoon==='function')ytPreSoon();
+  if(typeof ytPreSoon==='function')ytPreSoon();qFixOld();
   const L=$('list');let html='',last='';
   if(!cues.length)html='<p class="pm">流程是空的。到下方選歌庫按「加入流程」，或恢復範例流程。</p>';
   cues.forEach((c,i)=>{const s=sc(c.scene);if(c.scene!==last){html+='<div class="scene" style="--c:'+s.c+'">'+s.n+'</div>';last=c.scene}
@@ -758,7 +761,7 @@ function render(){
   if(c.q)qWire(c);
   if(c.pl&&$('plBox'))plWire(c);
   if($('aStop')){const setA=k=>{delete c.next;delete c.loop;if(k)c[k]=true;save();E.dataset.id='';render()};$('aStop').onclick=()=>setA('');$('aNext').onclick=()=>setA('next');$('aLoop').onclick=()=>setA('loop')}
-  if($('aShuf')){const setS=on=>{if(!!c.shuf===on)return;if(on){c.shuf=true;if(c.q)qShuffle(c)}else{delete c.shuf;if(c.q0){c.q=c.q0;delete c.q0}}qPos[c.id]=0;save();E.dataset.id='';render();msg(on?(c.q?'🔀 已打亂順序，按 ▶ 從新的第 1 首開始；每次重新放都會再打亂':'🔀 下次按 ▶ 會隨機播放'):'已改回原本的順序')};$('aShuf').onclick=()=>setS(true);$('aOrd').onclick=()=>setS(false)}
+  if($('aShuf')){const setS=on=>{if(!!c.shuf===on)return;if(on)c.shuf=true;else delete c.shuf;delete qOrd[c.id];if(c.q0){c.q=c.q0;delete c.q0}save();E.dataset.id='';render();msg(on?'🔀 隨機播放：清單順序不變，放的時候隨機挑下一首，每首放過一次才會重複':'改回照清單順序播放')};$('aShuf').onclick=()=>setS(true);$('aOrd').onclick=()=>setS(false)}
   if($('up')){$('up').onclick=()=>move(c,-1);$('down').onclick=()=>move(c,1);
   $('del').onclick=()=>delCue(c)}
   }
@@ -795,7 +798,7 @@ function qWire(c){const E=$('edit'),emb=spMode==='embed'&&SPC;
   E.querySelectorAll('[data-qi]').forEach(b=>b.onclick=()=>{E.dataset.id='';play(c.id,+b.dataset.qi)});
   E.querySelectorAll('[data-qo]').forEach(a=>a.onclick=()=>{qPos[c.id]=+a.dataset.qo;setTimeout(()=>{E.dataset.id='';render()},50)});
   const go=d=>{const cur=qCur(c);let n=Math.max(0,Math.min(c.q.length-1,cur+d));
-    if(P&&P.id===c.id&&(P.kind==='sp'||P.kind==='yt')){n=qNextPlayable(c,n,d);if(n<0||n>=c.q.length)return;E.dataset.id='';play(c.id,n);return}
+    if(P&&P.id===c.id&&(P.kind==='sp'||P.kind==='yt')){n=c.shuf?qStep(c,cur,d):qNextPlayable(c,n,d);if(n<0||n>=c.q.length)return;E.dataset.id='';play(c.id,n);return}
     qPos[c.id]=n;E.dataset.id='';render();if(!emb)msg('按清單亮起那首的 ▶，或下方「在 Spotify 開啟這首」')};
   $('qPrev').onclick=()=>go(-1);$('qNext').onclick=()=>go(1);
   const li=E.querySelector('.ql .cur');if(li){const ol=li.parentNode;ol.scrollTop=li.offsetTop-ol.offsetTop-40}}
