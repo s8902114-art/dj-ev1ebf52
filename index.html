@@ -526,8 +526,12 @@ const putFile=(id,b)=>{try{db&&db.transaction('f','readwrite').objectStore('f').
 const delFile=id=>{try{db&&db.transaction('f','readwrite').objectStore('f').delete(id)}catch(e){}};
 const au=new Audio();au.preload='auto';
 let ctx=null,gain=null;
-const ensureCtx=()=>{if(ctx)return;try{ctx=new (window.AudioContext||window.webkitAudioContext)();const src=ctx.createMediaElementSource(au);gain=ctx.createGain();src.connect(gain).connect(ctx.destination)}catch(e){ctx=null}};
-const setVol=v=>{v=Math.max(0,Math.min(1,v));if(P&&P.kind==='yt'&&YTP){try{YTP.setVolume(Math.round(v*100))}catch(x){}return}if(gain)gain.gain.value=v;else au.volume=v};
+const ensureCtx=()=>{if(ctx)return;try{const AC=window.AudioContext||window.webkitAudioContext;try{ctx=new AC({latencyHint:'playback'})}catch(x){ctx=new AC()}const src=ctx.createMediaElementSource(au);gain=ctx.createGain();src.connect(gain).connect(ctx.destination)}catch(e){ctx=null}};
+/* 音量只在真的有變的時候才改：一直重設音量會讓聲音破掉 */
+let volLast=null,volAt=0;
+const setVol=v=>{v=Math.max(0,Math.min(1,v));
+  if(P&&P.kind==='yt'&&YTP){const n=Math.round(v*100),t=performance.now();if(volLast&&volLast.k==='yt'&&volLast.v===n)return;if(volLast&&volLast.k==='yt'&&n!==0&&n!==100&&t-volAt<90)return;volLast={k:'yt',v:n};volAt=t;try{YTP.setVolume(n)}catch(x){}return}
+  const r=Math.round(v*200)/200;if(volLast&&volLast.k==='au'&&volLast.v===r)return;volLast={k:'au',v:r};if(gain)gain.gain.value=r;else au.volume=r};
 function attach(id,blob,persist){
   if(urls[id])URL.revokeObjectURL(urls[id]);
   urls[id]=URL.createObjectURL(blob);
@@ -580,7 +584,7 @@ function rcSeqFor(c,qi){if(c.pl||c.loop)return [];
   return a.length>1?a:[]}
 function rcSeqMove(x){if(!P||P.kind!=='sp'||RC.owner!==RCD)return;if(!getCue(x.id))return;P.id=x.id;if(x.qi!=null){P.qi=x.qi;qPos[x.id]=x.qi}P.last=0;P.started=true;sel=x.id;cursor=null;$('edit').dataset.id='';try{render()}catch(e){}}
 const rcSeqMore=()=>rcOn()&&RC.owner===RCD&&RC.want&&RC.want.seq&&(RC.seqk||0)<RC.want.seq.length-1;
-function play(id,qi,opt){opt=opt||{};
+function play(id,qi,opt){opt=opt||{};volLast=null;
   const c=getCue(id);if(!c)return;
   stopNow(true);sel=id;cursor=null;qi=qi||0;
   if(c.q&&!(spMode==='embed'&&SPC)&&!c.q.some(x=>ytOK(x[3]))){qPos[c.id]=qi;$('edit').dataset.id='';render();msg('按下方清單那首的 ▶，會在 Spotify 打開那首');return}
@@ -631,7 +635,7 @@ function loop(){
   if(P&&P.fade){const k=(performance.now()-P.fade.t0)/P.fade.dur;if(P.kind==='file'||P.kind==='yt')setVol(P.fade.from*(1-k));if(k>=1){cueDone(c,'「'+c.t+'」結束，可以下一首');return}}
   if(P.kind==='file'&&au.ended){cueDone(c,'「'+c.t+'」放完了');return}
   if(P.kind==='timer'&&out!=null&&!P.free&&pos>=out+0.5){cueDone(c,'「'+c.t+'」到終點');return}
-  deckLive(c,pos,out);requestAnimationFrame(loop);
+  {const t=performance.now();if(!P.uiT||t-P.uiT>120){P.uiT=t;deckLive(c,pos,out)}}requestAnimationFrame(loop);
 }
 function cueDone(c,t){const manual=P&&P.manualStop;if(P&&(P.tail||P.free)){const tl=P.tail;stopNow();msg(tl?'試聽完了：這首會在 '+fmt(cueOut(c))+' 停':'放完了');return}stopNow();const i=cues.indexOf(c),n=i>=0?cues[i+1]:null;
   if(c.loop&&!manual&&!c.pl){$('edit').dataset.id='';if(c.q){const f=qNextPlayable(c,0,1);if(f<c.q.length){play(c.id,f);msg('整份重複：從第 1 首再放一次');return}}else{play(c.id);msg('🔁 單曲循環：再放一次「'+c.t+'」');return}}
@@ -1341,7 +1345,7 @@ function djLyrTick(){const box=$('djLyr');if(!P||P.kind==='timer'){if(!box.hidde
   if(dLyrs)lyrPaint(dLyrs,pos+dOff,$('dL1'),$('dL2'))}
 $('dAlign').onclick=()=>{if(!dLyrs)return;const p=dPosNow+dOff,i=dLyrs.findIndex(x=>x.t>p+0.05&&x.x);if(i<0)return;dOff=dLyrs[i].t-dPosNow;$('dMsg').textContent='已對齊「'+dLyrs[i].x+'」'};
 $('dBk').onclick=()=>{dOff-=0.5;$('dMsg').textContent='歌詞時間調整 '+(dOff>0?'+':'')+dOff.toFixed(1)+' 秒'};$('dFw').onclick=()=>{dOff+=0.5;$('dMsg').textContent='歌詞時間調整 '+(dOff>0?'+':'')+dOff.toFixed(1)+' 秒'};
-(function lyrLoop(){requestAnimationFrame(lyrLoop);try{if(GUEST){if(gLyrs&&!$('gLyr').hidden)lyrPaint(gLyrs,gExpect()+((gState&&gState.sp&&gState.sp.off)||0),$('gL1'),$('gL2'))}
+(function lyrLoop(){requestAnimationFrame(lyrLoop);{const t=performance.now();if(t-(lyrLoop.t||0)<80)return;lyrLoop.t=t}try{if(GUEST){if(gLyrs&&!$('gLyr').hidden)lyrPaint(gLyrs,gExpect()+((gState&&gState.sp&&gState.sp.off)||0),$('gL1'),$('gL2'))}
   else if(MODE==='ktv'){if(KC&&(KC.sp||kLyMode())&&kLyrs&&!$('kLyr').hidden)lyrPaint(kLyrs,kPos()+kLyrOff,$('kL1'),$('kL2'))}else djLyrTick()}catch(e){}})();
 /* Spotify 遙控播放：手機瀏覽器的嵌入播放器只能放 30 秒，所以改叫使用者自己的 Spotify App（Premium）放整首 */
 const RC={dev:'',devName:'',want:null,owner:null,t:null,busy:false,quiet:0,err:'',since:0,cmd:0,got:false,hold:0};
