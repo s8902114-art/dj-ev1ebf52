@@ -550,7 +550,7 @@ const sidOf=c=>c&&(c.sid||(SPID[c.t+'|'+c.a]||[])[0]);
 const spUrl=id=>id.startsWith('al:')?'https://open.spotify.com/album/'+id.slice(3):'https://open.spotify.com/track/'+id;
 const spUri=id=>id.startsWith('al:')?'spotify:album:'+id.slice(3):'spotify:track:'+id;
 function mode(){const m=$('mode');m.hidden=spMode==='wait';m.className='mode '+spMode;
-  m.textContent=rcOn()?'Spotify 用遙控播放：按 ▶ 會叫你的 Spotify App 放整首，網頁管起點、終點、換下一首。播放時這頁要留在畫面上（不要鎖螢幕、不要切到別的 App），網頁才能準時換歌；放歌時螢幕會自動保持亮著。':spMode==='embed'?'Spotify 播放器已連上：按 ▶ 就在這頁播放，播到終點自動停。要先在這個瀏覽器登入 open.spotify.com（你的 Premium 帳號），才會播整首。':'claude.ai 上不能在頁面裡播歌，所以 ▶ 會在 Spotify 打開那首歌。想在頁面裡直接播，請用下載版 DJ選歌台.html。';
+  m.textContent=rcOn()?(/iPhone|iPad|Android|Mobi/i.test(navigator.userAgent)?'Spotify 用遙控播放：按 ▶ 會叫你的 Spotify App 放整首，網頁管起點、終點、換下一首。有設終點的歌，播放時這頁要留在畫面上（不要鎖螢幕），網頁才能準時停；放歌時螢幕會自動保持亮著。':'Spotify 用這台電腦的 Spotify App 播（音質最好）：先打開電腦上的 Spotify App 並登入同一個帳號，再按 ▶。網頁管起點、終點、換下一首；聲音從 Spotify App 出來，音量在 Spotify App 或電腦上調。'):spMode==='embed'?'Spotify 播放器已連上：按 ▶ 就在這頁播放，播到終點自動停。要先在這個瀏覽器登入 open.spotify.com（你的 Premium 帳號），才會播整首。':'claude.ai 上不能在頁面裡播歌，所以 ▶ 會在 Spotify 打開那首歌。想在頁面裡直接播，請用下載版 DJ選歌台.html。';
   $('spWrap').hidden=rcOn()||(spMode!=='embed'&&spWhy==='blocked')}
 const toLink=why=>{if(spMode!=='wait')return;spMode='link';spWhy=why;mode();lib();render()};
 window.onSpotifyIframeApiReady=API=>{SPAPI=API;try{API.createController($('spEmbed'),{uri:'spotify:track:76zQfy7oguyy6SrFO3sh0C',width:'100%',height:80},ctl=>{SPC=ctl;spMode='embed';
@@ -1350,7 +1350,7 @@ $('dBk').onclick=()=>{dOff-=0.5;$('dMsg').textContent='歌詞時間調整 '+(dOf
 /* Spotify 遙控播放：手機瀏覽器的嵌入播放器只能放 30 秒，所以改叫使用者自己的 Spotify App（Premium）放整首 */
 const RC={dev:'',devName:'',want:null,owner:null,t:null,busy:false,quiet:0,err:'',since:0,cmd:0,got:false,hold:0};
 const rcScope=()=>/user-modify-playback-state/.test(ls.get('sp_scope')||'');
-const rcPref=()=>{const v=ls.get('sp_rc');if(v)return v==='1';return /iPhone|iPad|Android|Mobi/i.test(navigator.userAgent)};
+const rcPref=()=>{const v=ls.get('sp_rc2');if(v)return v==='1';return true};
 const rcOn=()=>SPA.on&&SPA.ok&&rcScope()&&rcPref();
 const NODEV='叫不到你的 Spotify App：手機剛放過 YouTube 或別的聲音時，iPhone 會讓 Spotify App 睡著。按下面「打開 Spotify App」，再回到這頁就會自動接著放';
 function rcSay(t){RC.err=t;try{if(RC.owner===RCK&&t)kMsg(t)}catch(x){}}
@@ -1520,7 +1520,7 @@ function acctRender(){const b=$('spAcct');if(!SYNC_ON){b.hidden=true;return}b.hi
   else if(SPA.ok){b.innerHTML='重新登入 Spotify（才能放整首）';b.classList.remove('ok');b.classList.add('pl');b.style.setProperty('--c','#1ed760')}
   else{b.innerHTML='登入 Spotify';b.classList.remove('ok');b.classList.add('pl');b.style.setProperty('--c','#1ed760')}}
 $('spAcct').onclick=()=>{if(!SPA.on){window.open(SITE,'_blank','noopener');return}if(SPA.ok&&!rcScope()){spLogin();return}if(SPA.ok){if(confirm('Spotify 已經登入了。要重新登入嗎？'))spLogin()}else spLogin()};
-$('spWhere').onclick=()=>{ls.set('sp_rc',rcPref()?'0':'1');try{stopNow()}catch(x){}rcApply();
+$('spWhere').onclick=()=>{ls.set('sp_rc2',rcPref()?'0':'1');try{stopNow()}catch(x){}rcApply();
   try{msg(rcPref()?'改用 Spotify App 播放：按 ▶ 會叫你的 Spotify App 放整首':'改用網頁裡的播放器（手機上只會放 30 秒）')}catch(x){}};
 let rcWas=null;function acctTick(){acctRender();const o=rcOn();if(o!==rcWas){rcWas=o;rcApply()}else rcBtn()}
 acctTick();setInterval(acctTick,2000);
