@@ -138,7 +138,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
 .syin{display:flex;gap:8px;margin-top:8px}
 .syin input{flex:1;min-width:0;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#111c31;color:inherit;padding:6px 10px;font-size:16px}
 .sysep{border:0;border-top:1px solid var(--line);margin:16px 0}
-#syToast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--photo);color:#050a14;font-weight:700;padding:10px 16px;border-radius:12px;z-index:60;max-width:calc(100vw - 32px);text-align:center}
+#spWhere{line-height:1.25;text-align:center}#spWhere small{display:block;font-size:11px;font-weight:500;opacity:.75;margin-top:2px}#syToast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--photo);color:#050a14;font-weight:700;padding:10px 16px;border-radius:12px;z-index:60;max-width:calc(100vw - 32px);text-align:center}
 .modes{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--panel)}
 .mbtn{border:0;background:transparent;color:var(--mute);font-weight:700;padding:8px 18px;border-radius:999px;min-height:40px}
 .mbtn[aria-pressed=true]{background:var(--photo);color:#050a14}
@@ -291,7 +291,7 @@ input:focus,select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3
       <h1><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><radialGradient id="lv" cx="40%" cy="38%" r="70%"><stop offset="0" stop-color="#2c2925"/><stop offset="1" stop-color="#0c0b0a"/></radialGradient></defs><rect width="64" height="64" rx="14" fill="#191815"/><circle cx="29" cy="35" r="24" fill="url(#lv)"/><g fill="none" stroke="#3f3b34" stroke-width="1.1"><circle cx="29" cy="35" r="21"/><circle cx="29" cy="35" r="18"/><circle cx="29" cy="35" r="15.5"/></g><path d="M12.5 24.5 A20 20 0 0 1 24 15.6" fill="none" stroke="#ff6a55" stroke-width="2.4" stroke-linecap="round"/><path d="M45.5 45.5 A20 20 0 0 1 36 53.6" fill="none" stroke="#7fd6c2" stroke-width="2.4" stroke-linecap="round"/><circle cx="29" cy="35" r="12.5" fill="#ffd23f"/><text x="29" y="39.6" text-anchor="middle" font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="12.5" fill="#191815" letter-spacing="-.4">DJ</text><path d="M55 8 L55 26 L45 37" fill="none" stroke="#f3efe6" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="55" cy="8" r="4.2" fill="#f3efe6"/><rect x="41.6" y="34.4" width="7.2" height="5" rx="1.2" transform="rotate(-48 45.2 36.9)" fill="#f3efe6"/></svg><span>活動 DJ 選歌台</span></h1>
       <p class="sub">按活動流程排好每一首歌，每首可以設定起點、終點和淡出。選歌庫裡每首歌按 ▶ 就能播，排進流程後可以設定起點和終點。</p>
     <p id="mode" class="mode" hidden></p></div>
-    <div class="topr"><div class="acct"><button class="btn" id="spAcct" hidden>登入 Spotify</button><button class="btn" id="syncBtn">☁ 同步歌單</button><button class="btn" id="spWhere" hidden>▶ 用 Spotify App 播（整首）</button></div><div class="modes" role="group" aria-label="模式"><button class="mbtn" id="modeDJ" aria-pressed="true">DJ 模式</button><button class="mbtn" id="modeKTV" aria-pressed="false">KTV 模式</button></div>
+    <div class="topr"><div class="acct"><button class="btn" id="spAcct" hidden>登入 Spotify</button><button class="btn" id="syncBtn">☁ 同步歌單</button><button class="btn" id="spWhere" hidden>🔊 現在用：Spotify App ✓<small>按這裡改用網頁播放器</small></button></div><div class="modes" role="group" aria-label="模式"><button class="mbtn" id="modeDJ" aria-pressed="true">DJ 模式</button><button class="mbtn" id="modeKTV" aria-pressed="false">KTV 模式</button></div>
     <div class="keys"><span><kbd>1</kbd>–<kbd>9</kbd> 播放第幾首</span><span><kbd>Space</kbd> 淡出</span><span><kbd>Esc</kbd> 立刻停</span><span><kbd>←</kbd><kbd>→</kbd> 歌單上下首</span></div></div>
   </div>
 
@@ -369,7 +369,7 @@ input:focus,select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3
     <div id="syQr" class="kqrbig"></div>
     <p class="pm">同步碼：<span class="sycode" id="syCodeShow"></span></p>
     <p class="pm">車機：在車機按「☁ 同步歌單」→「用已同步的手機掃描加入」，再用這支手機掃車機上的 QR Code。</p>
-    <div class="row2" style="justify-content:center"><button class="btn sm" id="syCopy">複製同步連結</button><button class="btn sm pl" style="--c:var(--talk)" id="syPush">把這台的歌單傳給其他裝置</button><button class="btn sm" id="syNow">立刻同步</button><button class="btn sm" id="syLeave">這台退出同步</button></div>
+    <div class="row2" style="justify-content:center"><button class="btn sm" id="syCopy">複製同步連結</button><button class="btn sm pl" style="--c:var(--talk)" id="syPush">把這台的歌單傳給其他裝置</button><button class="btn sm" id="syUndo" hidden>↩ 復原成被換掉之前的歌單</button><button class="btn sm" id="syNow">立刻同步</button><button class="btn sm" id="syLeave">這台退出同步</button></div>
   </div>
   <p class="alert on" id="syMsg"></p>
   <div class="lineBox"><b>傳不過去時：用 LINE 傳歌單</b><p class="pm">不用網路伺服器。在有歌單的那台按「傳出這台的歌單」，用 LINE 傳給自己；在另一台把收到的整段文字複製起來，按「貼上歌單」。</p>
@@ -500,7 +500,7 @@ const secs=d=>{const p=d.split(':');return +p[0]*60+ +p[1]};
 const durOf=r=>{const x=SPID[r[0]+'|'+r[1]];return x&&x[1]?Math.round(x[1]/1000):secs(r[2])};
 let WE={};try{WE=JSON.parse(localStorage.getItem('warmEdit')||'{}')||{}}catch(e){WE={}}
 function weIds(){for(const k in WE){const ids=WE[k]&&WE[k].ids;if(ids)for(const key in ids)if(!SPID[key])SPID[key]=ids[key]}}
-function weSet(k,arr,ids){const o=WE[k]||{s:[],ids:{}};o.s=arr;if(ids)Object.assign(o.ids||(o.ids={}),ids);WE[k]=o;weSave()}
+function weSet(k,arr,ids){const o=WE[k]||{s:[],ids:{}};o.s=arr;if(ids)Object.assign(o.ids||(o.ids={}),ids);WE[k]=o;weIds();try{if(typeof warmRefresh==='function'&&warmRefresh(true)){save();$('edit').dataset.id='';render()}}catch(e){}weSave()}
 function weSave(){try{localStorage.setItem('warmEdit',JSON.stringify(WE))}catch(e){}if(typeof syDirty==='function')syDirty()}
 let wEdit=false;weIds();
 const total=(k,W=WARM)=>W[k].s.reduce((a,r)=>a+durOf(r),0);
@@ -592,7 +592,7 @@ const qPos={};
 const qOrd={};
 function qNewOrd(c,first){const a=c.q.map((_,i)=>i).filter(i=>qOK(c.q[i])&&i!==first);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}if(first!=null&&first>=0)a.unshift(first);qOrd[c.id]=a;return a}
 function qStep(c,cur,d){if(!c.shuf)return qNextPlayable(c,cur+d,d);let a=qOrd[c.id];if(!a||!a.includes(cur))a=qNewOrd(c,cur);let k=a.indexOf(cur)+d;while(k>=0&&k<a.length&&!qOK(c.q[a[k]]))k+=d;return k<0?-1:k>=a.length?c.q.length:a[k]}
-function qFixOld(){let ch=0;cues.forEach(c=>{if(c.q0){c.q=c.q0;delete c.q0;ch=1}});if(ch)save()}
+function qFixOld(){let ch=0;const ks=a=>a.map(r=>r[0]+'|'+r[1]).sort().join('\n');cues.forEach(c=>{if(c.q0){if(c.q&&ks(c.q0)===ks(c.q))c.q=c.q0;delete c.q0;ch=1}});if(ch){try{localStorage.setItem('djcues5',JSON.stringify(cues))}catch(e){}}}
 const qOK=x=>!!((x[2]&&spMode==='embed'&&SPC)||ytOK(x[3]));
 const qNextPlayable=(c,i,d)=>{while(i>=0&&i<c.q.length&&!qOK(c.q[i]))i+=d;return i};
 const qCur=c=>P&&P.id===c.id&&(P.kind==='sp'||P.kind==='yt')?P.qi:(qPos[c.id]||0);
@@ -836,7 +836,11 @@ $('allNext').onclick=()=>{cues.forEach(c=>{if(!c.pl){c.next=true;delete c.loop}}
 $('allStop').onclick=()=>{cues.forEach(c=>{delete c.next;delete c.loop});save();$('edit').dataset.id='';render();msg('整份流程：每首放完就停')};
 $('resetBtn').onclick=()=>ask('r','恢復範例流程',()=>{stopNow();cues.forEach(c=>delFile(c.id));cues=seed();sel=cues[0].id;save();$('edit').dataset.id='';render()});
 $('clearBtn').onclick=()=>ask('c','清空流程',()=>{stopNow();cues.forEach(c=>delFile(c.id));cues=[];sel=null;save();render()});
-{const all={};[WARM,...THEMES.map(t=>t.warm)].forEach(o=>Object.values(o).forEach(w=>all['暖場歌單・'+w.n]=w));cues.forEach(c=>{if(c.q&&all[c.t]){c.q=qOf(all[c.t]);c.a=all[c.t].s.length+' 首・約 '+Math.round(all[c.t].s.reduce((a,r)=>a+durOf(r),0)/60)+' 分'}})}
+/* 打開網頁時，用選歌庫最新的暖場歌單更新流程裡同名的歌單（包含你自己加的歌）；更新後歌變少就不換，免得把歌弄丟 */
+function warmRefresh(force){const all={};[WARM,...THEMES.map(t=>t.warm)].forEach(o=>Object.entries(o).forEach(([k,w])=>{const e=WE[k]&&Array.isArray(WE[k].s)?Object.assign({},w,{s:WE[k].s}):w;all['暖場歌單・'+w.n]=e}));
+  let ch=0;cues.forEach(c=>{const w=all[c.t];if(!c.q||!w)return;const q=qOf(w);if(!force&&q.length<c.q.length)return;const a=w.s.length+' 首・約 '+Math.round(w.s.reduce((x,r)=>x+durOf(r),0)/60)+' 分';if(JSON.stringify(q)!==JSON.stringify(c.q)||c.a!==a){c.q=q;c.a=a;ch=1}});
+  if(ch){try{localStorage.setItem('djcues5',JSON.stringify(cues))}catch(e){}}return ch}
+warmRefresh();
 if(!seeded)cues.forEach(c=>{if(c.q===undefined&&c.scene==='warm'&&c.t.startsWith('暖場歌單'))c.q=qOf(WARM.zh);if(c.scene==='talk'&&!c.pl){const r=TALK.find(x=>x[0]===c.t);if(r)c.pl=r[2]}});
 /* library */
 let th=THEMES[0];try{th=THEMES.find(t=>t.k===localStorage.getItem('djtheme2'))||th}catch(e){}
@@ -951,7 +955,7 @@ $('cards').addEventListener('click',e=>{
   const l=e.target.closest('[data-l]');if(l){wl=l.dataset.l;lib();return}
   const WT=wtabs(),W=WT[wl],list=th.lib[tab]||LIB[tab];
   if(e.target.closest('[data-wedit]')){wEdit=!wEdit;lib();return}
-  if(e.target.closest('[data-wreset]')){if(confirm('把「'+W.n+'」還原成原本的歌單？'))  {delete WE[wl];weSave();lib()}return}
+  if(e.target.closest('[data-wreset]')){if(confirm('把「'+W.n+'」還原成原本的歌單？'))  {delete WE[wl];weSave();if(warmRefresh(true)){save();$('edit').dataset.id='';render()}lib()}return}
   const wmv=e.target.closest('[data-wu],[data-wd],[data-wx]');if(wmv){const a=W.s.slice(),i=+(wmv.dataset.wu??wmv.dataset.wd??wmv.dataset.wx);
     if(wmv.dataset.wx!=null)a.splice(i,1);else{const j=i+(wmv.dataset.wu!=null?-1:1);if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]}weSet(wl,a);lib();return}
   const wa=e.target.closest('[data-wa]');if(wa){const r=W.s[+wa.dataset.wa],n=mk('warm',r[0],r[1],0,null,2,6);const id=(SPID[r[0]+'|'+r[1]]||[])[0];if(id)n.sid=id;const u=URLS[r[0]+'|'+r[1]];if(u)n.url=u;insert(n);done(wa);return}
@@ -1466,7 +1470,7 @@ function rcApply(){const on=rcOn();
   else{if(SPC===RCD){SPC=SPC0;if(!SPC0){spMode='link';spWhy=spWhy||'blocked'}try{lib();render()}catch(x){}}if(KSC===RCK)KSC=KSC0}
   try{mode()}catch(x){}rcBtn()}
 function rcBtn(){const b=$('spWhere');if(!b)return;const show=SPA.on&&SPA.ok&&rcScope()&&SYNC_ON;b.hidden=!show;if(!show)return;
-  b.innerHTML=rcPref()?'▶ 用 Spotify App 播（整首）':'▶ 用網頁播放器播';}
+  b.innerHTML=rcPref()?'🔊 現在用：Spotify App ✓<small>按這裡改用網頁播放器</small>':'🔊 現在用：網頁播放器<small>按這裡改回 Spotify App（音質較好）</small>';b.classList.toggle('ok',rcPref())}
 /* 跨裝置同步：DJ 流程加密後經 ntfy 傳到同一組的其他裝置（只有拿到同步碼的裝置解得開） */
 const SYNC_ON=!GUEST&&!PAIR[1];
 let syTopic='',syKey=null,syES=null,syBuf={},syBest=null,syReady=false,syTimer=null,syLastPub=0,syApplying=false,syWhen=0;
@@ -1475,14 +1479,21 @@ const syNorm=v=>{v=String(v||'').toLowerCase();const m=v.match(/sync=([a-z0-9-]+
 const syFmt=c=>(c.match(/.{1,4}/g)||[]).join('-');
 const syT=()=>+ls.get('sync_t')||0;
 const hhmm=t=>{const d=new Date(t);return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
-function syToast(t){const e=$('syToast');e.textContent=t;e.hidden=false;clearTimeout(syToast.h);syToast.h=setTimeout(()=>e.hidden=true,4000)}
+function syToast(t,undo){const e=$('syToast');e.textContent=t;e.hidden=false;e.style.cursor=undo?'pointer':'';e.onclick=undo?()=>{e.hidden=true;syUndo()}:null;clearTimeout(syToast.h);syToast.h=setTimeout(()=>e.hidden=true,undo?12000:4000)}
+function syBakN(){try{return JSON.parse(ls.get('djcues5_bak')||'null')}catch(e){return null}}
+function syBakBtn(){const b=$('syUndo');if(!b)return;const a=syBakN();b.hidden=!Array.isArray(a);if(a)b.textContent='↩ 復原成被換掉之前的歌單（'+a.length+' 首，'+hhmm(+ls.get('bak_when')||Date.now())+' 換掉的）'}
+function syUndo(){const a=syBakN();if(!Array.isArray(a))return;if(!confirm('把歌單換回被換掉之前的 '+a.length+' 首？（現在這份 '+cues.length+' 首會留一份備份）\n換回後會傳給其他裝置。'))return;
+  const cur=JSON.stringify(cues),curW=JSON.stringify(WE);cues=a;try{const w=JSON.parse(ls.get('warmEdit_bak')||'null');if(w&&typeof w==='object'){WE=w;localStorage.setItem('warmEdit',JSON.stringify(WE));weIds()}}catch(e){}
+  ls.set('djcues5_bak',cur);ls.set('warmEdit_bak',curW);ls.set('bak_when',String(Date.now()));let mx=0;cues.forEach(c=>{const n=+String(c.id).replace(/\D/g,'');if(n>mx)mx=n});if(mx>=uid)uid=mx+1;if(!cues.some(c=>c.id===sel))sel=cues[0]?.id||null;
+  save();$('edit').dataset.id='';render();try{lib()}catch(e){}syLastPub=0;sySchedule(0);syBakBtn();syToast('已換回 '+cues.length+' 首，正在傳給其他裝置')}
 function sySay(t){$('syMsg').textContent=t;syBtn()}
 function syBtn(){const b=$('syncBtn');if(!syCodeGet()){b.innerHTML='☁ 同步歌單';b.classList.remove('ok')}else{b.innerHTML='☁ 已同步'+(syWhen?' '+hhmm(syWhen):'');b.classList.add('ok')}}
 async function syDerive(c){const h=async x=>new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x)));
   const t=await h('djsync-topic:'+c);syTopic='djsync-'+[...t.slice(0,10)].map(b=>b.toString(16).padStart(2,'0')).join('');
   syKey=await crypto.subtle.importKey('raw',await h('djsync-key:'+c),'AES-GCM',false,['encrypt','decrypt'])}
 function syJ(){return JSON.stringify(cues)+'|'+JSON.stringify(WE)}
-function syDirty(){if(syApplying||!SYNC_ON)return;const j=syJ();if(j===ls.get('sync_j'))return;ls.set('sync_j',j);ls.set('sync_t',String(Date.now()));if(syCodeGet())sySchedule(4000)}
+const syNewT=()=>Math.max(Date.now(),syT()+1,(syBest&&syBest.t||0)+1,+ls.get('sync_seen')||0);
+function syDirty(){if(syApplying||!SYNC_ON)return;const j=syJ();if(j===ls.get('sync_j'))return;ls.set('sync_j',j);ls.set('sync_t',String(syNewT()));if(syCodeGet())sySchedule(4000)}
 syHook=syDirty;
 /* 播放時讓螢幕保持亮著：手機鎖螢幕或切到別的 App，網頁就會停住，沒辦法準時換下一首 */
 let wakeLk=null;
@@ -1506,13 +1517,13 @@ async function syGot(d){let m;try{m=JSON.parse(d.message)}catch(x){return}if(!m|
   if(b.n<m.of||!b.iv||b.done)return;b.done=true;
   try{let pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(b.iv)},syKey,b64d(b.p.join('')));
     if(b.z)pt=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();const o=JSON.parse(new TextDecoder().decode(pt));
-    if(!Array.isArray(o.cues))return;if(!syBest||o.t>syBest.t||(o.t===syBest.t&&b.time>=syBest.time))syBest={t:o.t,time:b.time,d:o};
+    if(!Array.isArray(o.cues))return;if(o.t>(+ls.get('sync_seen')||0))ls.set('sync_seen',String(o.t+1));if(!syBest||o.t>syBest.t||(o.t===syBest.t&&b.time>=syBest.time))syBest={t:o.t,time:b.time,d:o};
     if(syReady)syConsider()}catch(e){}}
-function syApply(o){try{const old=localStorage.getItem('djcues5');if(old)ls.set('djcues5_bak',old)}catch(e){}
+function syApply(o){try{const old=localStorage.getItem('djcues5');if(old&&old!==JSON.stringify(o.cues)){ls.set('djcues5_bak',old);ls.set('warmEdit_bak',localStorage.getItem('warmEdit')||'{}');ls.set('bak_when',String(Date.now()))}}catch(e){}
   syApplying=true;try{if(o.we&&typeof o.we==='object'){WE=o.we;try{localStorage.setItem('warmEdit',JSON.stringify(WE))}catch(e){}weIds()}cues=o.cues;let mx=0;cues.forEach(c=>{const n=+String(c.id).replace(/\D/g,'');if(n>mx)mx=n});if(mx>=uid)uid=mx+1;
-    if(!cues.some(c=>c.id===sel))sel=cues[0]?.id||null;save();ls.set('sync_j',syJ());ls.set('sync_t',String(o.t));
+    try{qFixOld();warmRefresh()}catch(e){}if(!cues.some(c=>c.id===sel))sel=cues[0]?.id||null;save();ls.set('sync_j',syJ());ls.set('sync_t',String(o.t));
     if(o.yt&&/^[A-Za-z0-9_-]{30,60}$/.test(o.yt)&&o.yt!==ls.get('ytkey')){ls.set('ytkey',o.yt);YT_KEY=o.yt}}finally{syApplying=false}
-  try{render();lib()}catch(e){}syWhen=Date.now();sySay('已從其他裝置更新歌單（'+hhmm(syWhen)+'）');syToast('☁ 歌單已從其他裝置更新')}
+  try{render();lib()}catch(e){}syWhen=Date.now();sySay('已從其他裝置更新歌單（'+hhmm(syWhen)+'）');syToast('☁ 歌單已從其他裝置更新（'+cues.length+' 首）'+(ls.get('djcues5_bak')?'。不對的話按這裡復原':''),true);syBakBtn()}
 function syConsider(){const lt=syT();
   if(!syBest){if(lt>0)sySchedule(500);else sySay('雲端目前沒有歌單。請在有歌單的那台打開「☁ 已同步」，按「把這台的歌單傳給其他裝置」，這台幾秒內就會收到。');return}
   if(syBest.t>lt&&syBest.d)syApply(syBest.d);
@@ -1523,7 +1534,7 @@ function syPoll(){if(!syKey)return Promise.resolve();return new Promise(f=>{if(s
     syES.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch(x){return}if(d.event==='message')syGot(d)}})}
 async function syConnect(){if(!SYNC_ON)return;const c=syCodeGet();if(!c)return syBtn();await syDerive(c);syBtn();await syPoll()}
 async function syJoin(c){ls.set('sync',c);ls.set('sync_t','0');ls.set('sync_j',syJ());syBest=null;syBuf={};syReady=false;sySay('加入了，正在下載歌單…');await syConnect()}
-function syOpen(){const c=syCodeGet();$('syncOver').hidden=false;$('syOffBox').hidden=!!c;$('syOnBox').hidden=!c;
+function syOpen(){syBakBtn();const c=syCodeGet();$('syncOver').hidden=false;$('syOffBox').hidden=!!c;$('syOnBox').hidden=!c;
   if(c){$('syCodeShow').textContent=syFmt(c);const el=$('syQr');el.innerHTML='';loadQR(()=>{new QRCode(el,{text:SITE+'#sync='+c,width:220,height:220,colorDark:'#191815',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})})}
   else $('syMsg').textContent=''}
 if(SYNC_ON){
@@ -1542,12 +1553,13 @@ if(SYNC_ON){
     let list;try{const pt=await new Response(new Blob([b64d(m[1])]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();list=JSON.parse(new TextDecoder().decode(pt))}catch(e){sySay('這段歌單不完整，請重新複製整段再試');return}
     let we2=null;if(list&&!Array.isArray(list)&&Array.isArray(list.c)){we2=list.we||null;list=list.c}if(!Array.isArray(list)){sySay('這段不是歌單');return}
     if(!confirm('用收到的歌單（'+list.length+' 首）取代這台的歌單（'+cues.length+' 首）？'))return;
-    try{const old=localStorage.getItem('djcues5');if(old)ls.set('djcues5_bak',old)}catch(e){}
+    try{const old=localStorage.getItem('djcues5');if(old){ls.set('djcues5_bak',old);ls.set('warmEdit_bak',localStorage.getItem('warmEdit')||'{}');ls.set('bak_when',String(Date.now()))}}catch(e){}
     cues=list;let mx=0;cues.forEach(c=>{const n=+String(c.id).replace(/\D/g,'');if(n>mx)mx=n});if(mx>=uid)uid=mx+1;
     if(we2&&typeof we2==='object'){WE=we2;weIds();weSave()}if(!cues.some(c=>c.id===sel))sel=cues[0]?.id||null;save();render();try{lib()}catch(e){}sySay('已換成收到的 '+cues.length+' 首歌單')};
   $('syX').onclick=()=>$('syClose').click();
-  $('syPush').onclick=async()=>{if(!confirm('用這台的歌單（'+cues.length+' 首）蓋過其他裝置的歌單？'))return;ls.set('sync_j',syJ());ls.set('sync_t',String(Date.now()));syLastPub=0;clearTimeout(syTimer);sySay('上傳中…');await syPublish();if(syWhen&&Date.now()-syWhen<5000)sySay('已把這台的 '+cues.length+' 首傳上去了，其他裝置打開網頁幾秒內就會更新')};
-  $('syNow').onclick=async()=>{sySay('同步中…');syReady=false;await syPoll();if(!syBest&&cues.length){ls.set('sync_j',syJ());ls.set('sync_t',String(Date.now()));syLastPub=0;sySchedule(0)}else if(syBest&&syBest.t===syT())sySchedule(0)};
+  $('syUndo').onclick=()=>syUndo();
+  $('syPush').onclick=async()=>{if(!confirm('用這台的歌單（'+cues.length+' 首）蓋過其他裝置的歌單？'))return;ls.set('sync_j',syJ());ls.set('sync_t',String(syNewT()));syLastPub=0;clearTimeout(syTimer);sySay('上傳中…');await syPublish();if(syWhen&&Date.now()-syWhen<5000)sySay('已把這台的 '+cues.length+' 首傳上去了，其他裝置打開網頁幾秒內就會更新')};
+  $('syNow').onclick=async()=>{sySay('同步中…');syReady=false;await syPoll();if(!syBest&&cues.length){ls.set('sync_j',syJ());ls.set('sync_t',String(syNewT()));syLastPub=0;sySchedule(0)}else if(syBest&&syBest.t===syT())sySchedule(0)};
   $('syLeave').onclick=()=>{if(!confirm('這台退出同步？這台的歌單會留著，只是不再跟其他裝置更新。'))return;ls.del('sync');ls.del('sync_t');if(syES){syES.close();syES=null}syKey=null;syBest=null;syWhen=0;syBtn();syOpen()};
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&syKey)syPoll()});
   setInterval(()=>{if(syKey&&syBest&&syBest.t===syT()&&Date.now()/1000-syBest.time>3*3600)sySchedule(0)},30*60*1000);
@@ -1562,7 +1574,7 @@ function acctRender(){const b=$('spAcct');if(!SYNC_ON){b.hidden=true;return}b.hi
   else if(SPA.ok){b.innerHTML='重新登入 Spotify（才能放整首）';b.classList.remove('ok');b.classList.add('pl');b.style.setProperty('--c','#1ed760')}
   else{b.innerHTML='登入 Spotify';b.classList.remove('ok');b.classList.add('pl');b.style.setProperty('--c','#1ed760')}}
 $('spAcct').onclick=()=>{if(!SPA.on){window.open(SITE,'_blank','noopener');return}if(SPA.ok&&!rcScope()){spLogin();return}if(SPA.ok){if(confirm('Spotify 已經登入了。要重新登入嗎？'))spLogin()}else spLogin()};
-$('spWhere').onclick=()=>{ls.set('sp_rc2',rcPref()?'0':'1');try{stopNow()}catch(x){}rcApply();
+$('spWhere').onclick=()=>{if(rcPref()&&!confirm('改用網頁播放器？\n網頁播放器的聲音比較差，也不能淡入淡出。\n建議維持用 Spotify App 播。'))return;ls.set('sp_rc2',rcPref()?'0':'1');try{stopNow()}catch(x){}rcApply();
   try{msg(rcPref()?'改用 Spotify App 播放：按 ▶ 會叫你的 Spotify App 放整首':'改用網頁裡的播放器（手機上只會放 30 秒）')}catch(x){}};
 let rcWas=null;function acctTick(){acctRender();const o=rcOn();if(o!==rcWas){rcWas=o;rcApply()}else rcBtn()}
 acctTick();setInterval(acctTick,2000);
